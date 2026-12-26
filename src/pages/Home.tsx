@@ -1,0 +1,428 @@
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useNavigate, Link } from 'react-router-dom';
+import {
+  Search,
+  MapPin,
+  Sprout,
+  Radar,
+  ArrowRight,
+  Droplets,
+  AlertTriangle,
+  Award,
+  CloudOff,
+  CheckCircle2,
+  Satellite,
+  ShieldCheck,
+  Clock,
+  Pin,
+  X,
+  Loader2,
+} from 'lucide-react';
+import { useAppMode } from '../context/ModeContext';
+import { useActiveLocation } from '../context/LocationContext';
+import { useLanguage } from '../context/LanguageContext';
+import {
+  POPULAR_INDIA_LOCATIONS,
+  isCoordinateLabel,
+  searchIndiaLocations,
+  type GeocodedPlace,
+} from '../services/geocodeService';
+
+export default function Home() {
+  const [searchQuery, setSearchQuery] = useState('');
+  const [results, setResults] = useState<GeocodedPlace[]>([]);
+  const [searching, setSearching] = useState(false);
+  const [showDropdown, setShowDropdown] = useState(false);
+  const debounceRef = useRef<number | null>(null);
+
+  const navigate = useNavigate();
+  const { setMode } = useAppMode();
+  const { t } = useLanguage();
+  const { recentSearches, addRecentSearch, removeRecentSearch, clearRecentSearches } =
+    useActiveLocation();
+
+  useEffect(() => {
+    const trimmed = searchQuery.trim();
+    if (!showDropdown || trimmed.length < 2) {
+      if (!trimmed) setResults(POPULAR_INDIA_LOCATIONS);
+      return;
+    }
+
+    if (debounceRef.current !== null) window.clearTimeout(debounceRef.current);
+    debounceRef.current = window.setTimeout(() => {
+      void (async () => {
+        setSearching(true);
+        const matches = await searchIndiaLocations(trimmed);
+        setResults(matches);
+        setSearching(false);
+      })();
+    }, 300);
+
+    return () => {
+      if (debounceRef.current !== null) window.clearTimeout(debounceRef.current);
+    };
+  }, [searchQuery, showDropdown]);
+
+  const handleChoosePlace = (place: GeocodedPlace) => {
+    setShowDropdown(false);
+    if (!isCoordinateLabel(place.name)) {
+      addRecentSearch({
+        name: place.name,
+        state: place.state,
+        district: place.district,
+        lat: place.lat,
+        lng: place.lon,
+      });
+    }
+    navigate(
+      `/map?q=${encodeURIComponent(place.name)}&lat=${place.lat.toFixed(4)}&lon=${place.lon.toFixed(4)}`
+    );
+  };
+
+  const handleSearch = async (e: FormEvent) => {
+    e.preventDefault();
+    const trimmed = searchQuery.trim();
+    if (!trimmed) {
+      navigate('/map');
+      return;
+    }
+    setSearching(true);
+    const matches = await searchIndiaLocations(trimmed);
+    setSearching(false);
+    if (matches.length > 0) {
+      handleChoosePlace(matches[0]);
+      return;
+    }
+    navigate(`/map?q=${encodeURIComponent(trimmed)}`);
+  };
+
+  const handleQuickCity = (name: string, lat: number, lon: number, state = 'India') => {
+    addRecentSearch({ name, state, lat, lng: lon });
+    navigate(
+      `/map?q=${encodeURIComponent(name)}&lat=${lat.toFixed(4)}&lon=${lon.toFixed(4)}`
+    );
+  };
+
+  const enterFarmerMode = () => {
+    setMode('farmer');
+    navigate('/map');
+  };
+
+  const enterScientistMode = () => {
+    setMode('scientist');
+    navigate('/map');
+  };
+
+  return (
+    <div className="mx-auto max-w-7xl space-y-12 px-4 py-10">
+      {/* Editorial Hero Section */}
+      <section className="rounded-3xl border border-[#E2E8F0] bg-[#FFFFFF] p-7 shadow-sm md:p-12 dark:border-[#1E293B] dark:bg-[#111827]">
+        <div className="mx-auto max-w-4xl text-center">
+          <div className="inline-flex items-center gap-2 rounded-full border border-[#0F2A4A]/15 bg-[#0F2A4A]/5 px-3.5 py-1.5 text-xs font-semibold text-[#0F2A4A] dark:border-[#38BDF8]/30 dark:bg-[#38BDF8]/10 dark:text-[#38BDF8]">
+            <Satellite className="h-3.5 w-3.5" />
+            <span>{t('homeBadge')}</span>
+          </div>
+
+          <h1 className="mt-6 text-3xl font-extrabold leading-tight tracking-tight text-[#0F172A] sm:text-4xl md:text-5xl dark:text-[#F1F5F9]">
+            {t('homeHeroTitle')}
+          </h1>
+
+          <p className="mx-auto mt-4 max-w-2xl text-base leading-relaxed text-[#475569] dark:text-[#94A3B8]">
+            {t('homeHeroSubtitle')}
+          </p>
+
+          {/* All-India 300ms Debounced Autocomplete Search Bar */}
+          <div className="relative mx-auto mt-8 max-w-2xl text-left">
+            <form onSubmit={(e) => void handleSearch(e)} className="flex flex-col gap-2.5 sm:flex-row">
+              <div className="relative flex-1">
+                <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#475569] dark:text-[#94A3B8]" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onFocus={() => {
+                    if (results.length === 0) setResults(POPULAR_INDIA_LOCATIONS);
+                    setShowDropdown(true);
+                  }}
+                  onChange={(e) => {
+                    setSearchQuery(e.target.value);
+                    setShowDropdown(true);
+                  }}
+                  placeholder={t('homeSearchPlaceholder')}
+                  aria-label={t('homeSearchPlaceholder')}
+                  className="w-full rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] py-3.5 pl-10 pr-4 text-sm text-[#0F172A] placeholder-[#64748B] transition focus:border-[#15803D] focus:bg-[#FFFFFF] focus:outline-none focus:ring-2 focus:ring-[#15803D]/20 dark:border-[#334155] dark:bg-[#0B1120] dark:text-[#F1F5F9] dark:focus:border-[#22C55E]"
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={searching}
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#15803D] px-6 py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#166534] disabled:opacity-60 dark:bg-[#22C55E] dark:text-[#0B1120] dark:hover:bg-[#16A34A]"
+              >
+                {searching ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <>
+                    <span>{t('homeInspectBtn')}</span>
+                    <ArrowRight className="h-4 w-4" />
+                  </>
+                )}
+              </button>
+            </form>
+
+            {showDropdown && results.length > 0 && (
+              <div className="absolute left-0 right-0 top-full z-[900] mt-2 max-h-72 overflow-y-auto rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-2 shadow-xl dark:border-[#1E293B] dark:bg-[#111827]">
+                <div className="flex items-center justify-between px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8]">
+                  <span>India Geocoder</span>
+                  <button
+                    type="button"
+                    onClick={() => setShowDropdown(false)}
+                    className="text-[#0F2A4A] hover:underline dark:text-[#38BDF8]"
+                  >
+                    {t('close')}
+                  </button>
+                </div>
+                {results.map((place) => (
+                  <button
+                    key={`${place.name}-${place.lat}-${place.lon}`}
+                    type="button"
+                    onClick={() => handleChoosePlace(place)}
+                    className="flex w-full items-start gap-2.5 rounded-xl px-3 py-2 text-left transition hover:bg-[#F1F5F9] dark:hover:bg-[#1E293B]"
+                  >
+                    <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#15803D] dark:text-[#22C55E]" />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+                        {place.name}
+                      </p>
+                      <p className="truncate text-xs text-[#475569] dark:text-[#94A3B8]">
+                        {place.displayName}
+                      </p>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Recent Searches & Pinned Farm Strip */}
+          {recentSearches.length > 0 && (
+            <div className="mx-auto mt-4 flex max-w-2xl flex-wrap items-center justify-center gap-2 text-xs">
+              <span className="inline-flex items-center gap-1 font-semibold text-[#0F2A4A] dark:text-[#38BDF8]">
+                <Clock className="h-3.5 w-3.5 text-[#15803D] dark:text-[#22C55E]" />
+                {t('homeRecent')}
+              </span>
+              {recentSearches.map((item) => (
+                <div
+                  key={item.id}
+                  className={`inline-flex items-center gap-1 rounded-full border pl-2.5 pr-1 py-0.5 font-medium transition ${
+                    item.pinned
+                      ? 'border-[#15803D]/40 bg-[#F0FDF4] text-[#15803D] dark:border-[#22C55E]/40 dark:bg-[#052E16]/60 dark:text-[#86EFAC]'
+                      : 'border-[#E2E8F0] bg-[#FFFFFF] text-[#0F172A] hover:border-[#0F2A4A]/35 dark:border-[#1E293B] dark:bg-[#0B1120] dark:text-[#E2E8F0]'
+                  }`}
+                >
+                  <button
+                    type="button"
+                    onClick={() => handleQuickCity(item.name, item.lat, item.lng, item.state)}
+                    className="inline-flex items-center gap-1 py-0.5"
+                    title={`${item.name}, ${item.state}`}
+                  >
+                    {item.pinned && <Pin className="h-3 w-3 fill-current" />}
+                    <span>{item.name}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => removeRecentSearch(item.id)}
+                    aria-label={`Remove ${item.name}`}
+                    className="rounded-full p-0.5 text-[#94A3B8] hover:bg-[#FEF2F2] hover:text-[#DC2626]"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                </div>
+              ))}
+              {recentSearches.some((item) => !item.pinned) && (
+                <button
+                  type="button"
+                  onClick={clearRecentSearches}
+                  className="text-[11px] font-semibold text-[#475569] underline-offset-2 hover:text-[#DC2626] hover:underline dark:text-[#94A3B8]"
+                >
+                  {t('homeClear')}
+                </button>
+              )}
+            </div>
+          )}
+
+          {/* Popular Indian Agri Hubs */}
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-xs">
+            <span className="font-medium text-[#475569] dark:text-[#94A3B8]">{t('homeQuickJump')}</span>
+            {POPULAR_INDIA_LOCATIONS.slice(0, 5).map((city) => (
+              <button
+                key={city.name}
+                type="button"
+                onClick={() => handleQuickCity(city.name, city.lat, city.lon, city.state)}
+                className="inline-flex items-center gap-1 rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1 font-medium text-[#0F172A] transition hover:border-[#15803D]/40 hover:bg-[#15803D]/5 hover:text-[#15803D] dark:border-[#1E293B] dark:bg-[#0B1120] dark:text-[#CBD5E1] dark:hover:border-[#22C55E]/40 dark:hover:text-[#22C55E]"
+              >
+                <MapPin className="h-3 w-3 text-[#15803D] dark:text-[#22C55E]" />
+                {city.name}
+              </button>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Two Role Entry Cards */}
+      <section className="grid grid-cols-1 gap-6 md:grid-cols-2">
+        <button
+          type="button"
+          onClick={enterFarmerMode}
+          className="group flex flex-col items-start justify-between rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-7 text-left shadow-sm transition hover:border-[#15803D] hover:shadow-md dark:border-[#1E293B] dark:bg-[#111827] dark:hover:border-[#22C55E]"
+        >
+          <div>
+            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#15803D]/10 text-[#15803D] dark:bg-[#22C55E]/15 dark:text-[#22C55E]">
+              <Sprout className="h-6 w-6" />
+            </div>
+            <span className="mt-4 inline-block rounded-md bg-[#15803D]/10 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[#15803D] dark:bg-[#22C55E]/15 dark:text-[#22C55E]">
+              {t('homeFarmerBadge')}
+            </span>
+            <h2 className="mt-2 text-xl font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+              {t('homeFarmerTitle')}
+            </h2>
+            <p className="mt-2 text-sm leading-relaxed text-[#475569] dark:text-[#94A3B8]">
+              {t('homeFarmerDesc')}
+            </p>
+            <ul className="mt-4 space-y-1.5 text-xs text-[#475569] dark:text-[#CBD5E1]">
+              <li className="flex items-center gap-2">
+                <CheckCircle2 className="h-4 w-4 text-[#15803D] dark:text-[#22C55E]" />
+                {t('weatherCardTitle')} &amp; {t('rain48hTitle')}
+              </li>
+              <li className="flex items-center gap-2">
+                <CheckCircle2 className="h-4 w-4 text-[#15803D] dark:text-[#22C55E]" />
+                {t('irrigateCardTitle')} &amp; {t('weekPlanTitle')}
+              </li>
+              <li className="flex items-center gap-2">
+                <CheckCircle2 className="h-4 w-4 text-[#15803D] dark:text-[#22C55E]" />
+                {t('khasraCardTitle')}
+              </li>
+            </ul>
+          </div>
+          <span className="mt-6 inline-flex items-center gap-2 rounded-lg bg-[#15803D] px-4 py-2.5 text-sm font-bold text-white transition group-hover:bg-[#166534] dark:bg-[#22C55E] dark:text-[#0B1120]">
+            {t('homeFarmerCta')}
+            <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={enterScientistMode}
+          className="group flex flex-col items-start justify-between rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-7 text-left shadow-sm transition hover:border-[#0F2A4A] hover:shadow-md dark:border-[#1E293B] dark:bg-[#111827] dark:hover:border-[#38BDF8]"
+        >
+          <div>
+            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#0F2A4A]/10 text-[#0F2A4A] dark:bg-[#38BDF8]/15 dark:text-[#38BDF8]">
+              <Radar className="h-6 w-6" />
+            </div>
+            <span className="mt-4 inline-block rounded-md bg-[#0F2A4A]/10 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[#0F2A4A] dark:bg-[#38BDF8]/15 dark:text-[#38BDF8]">
+              {t('homeScientistBadge')}
+            </span>
+            <h2 className="mt-2 text-xl font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+              {t('homeScientistTitle')}
+            </h2>
+            <p className="mt-2 text-sm leading-relaxed text-[#475569] dark:text-[#94A3B8]">
+              {t('homeScientistDesc')}
+            </p>
+            <ul className="mt-4 space-y-1.5 text-xs text-[#475569] dark:text-[#CBD5E1]">
+              <li className="flex items-center gap-2">
+                <CheckCircle2 className="h-4 w-4 text-[#0F2A4A] dark:text-[#38BDF8]" />
+                {t('sarPhysicsTitle')}
+              </li>
+              <li className="flex items-center gap-2">
+                <CheckCircle2 className="h-4 w-4 text-[#0F2A4A] dark:text-[#38BDF8]" />
+                {t('measureAreaLabel')} (ha / {t('acres')})
+              </li>
+              <li className="flex items-center gap-2">
+                <CheckCircle2 className="h-4 w-4 text-[#0F2A4A] dark:text-[#38BDF8]" />
+                {t('cloudSimOn')} &amp; {t('sarOnLabel')}
+              </li>
+            </ul>
+          </div>
+          <span className="mt-6 inline-flex items-center gap-2 rounded-lg bg-[#0F2A4A] px-4 py-2.5 text-sm font-bold text-white transition group-hover:bg-[#173a66] dark:bg-[#38BDF8] dark:text-[#0B1120]">
+            {t('homeScientistCta')}
+            <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+          </span>
+        </button>
+      </section>
+
+      {/* Clean 4-Metric Bento Strip */}
+      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {[
+          {
+            value: '15–25%',
+            label: t('homeMetric1Label'),
+            sub: 'FAO-56 ET₀',
+            icon: Droplets,
+            accent: 'text-[#15803D] bg-[#15803D]/10 dark:text-[#22C55E] dark:bg-[#22C55E]/15',
+          },
+          {
+            value: '7–14 Days',
+            label: t('homeMetric2Label'),
+            sub: 'NDMI + NDVI',
+            icon: AlertTriangle,
+            accent: 'text-[#D97706] bg-[#D97706]/10 dark:text-[#FBBF24] dark:bg-[#F59E0B]/15',
+          },
+          {
+            value: '91.2%',
+            label: t('homeMetric3Label'),
+            sub: 'ISRO Benchmark >85%',
+            icon: Award,
+            accent: 'text-[#0F2A4A] bg-[#0F2A4A]/10 dark:text-[#38BDF8] dark:bg-[#38BDF8]/15',
+          },
+          {
+            value: '100%',
+            label: t('homeMetric4Label'),
+            sub: 'Sentinel-1 VV/VH',
+            icon: CloudOff,
+            accent: 'text-[#0F2A4A] bg-[#0F2A4A]/10 dark:text-[#38BDF8] dark:bg-[#38BDF8]/15',
+          },
+        ].map((metric) => {
+          const Icon = metric.icon;
+          return (
+            <div
+              key={metric.label}
+              className="rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-6 shadow-sm dark:border-[#1E293B] dark:bg-[#111827]"
+            >
+              <div className={`inline-flex h-10 w-10 items-center justify-center rounded-xl ${metric.accent}`}>
+                <Icon className="h-5 w-5" />
+              </div>
+              <p className="mt-4 text-3xl font-extrabold tracking-tight text-[#0F172A] dark:text-[#F1F5F9]">
+                {metric.value}
+              </p>
+              <p className="mt-1 text-sm font-bold text-[#0F2A4A] dark:text-[#38BDF8]">
+                {metric.label}
+              </p>
+              <p className="mt-1 text-xs leading-relaxed text-[#475569] dark:text-[#94A3B8]">
+                {metric.sub}
+              </p>
+            </div>
+          );
+        })}
+      </section>
+
+      {/* Pilot & ISRO Mission Strip */}
+      <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-6 shadow-sm dark:border-[#1E293B] dark:bg-[#111827]">
+        <div className="max-w-2xl space-y-1">
+          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#0F2A4A] dark:text-[#38BDF8]">
+            <ShieldCheck className="h-4 w-4 text-[#15803D] dark:text-[#22C55E]" />
+            <span>Tawa–Sehore Pilot (Madhya Pradesh) + All-India Open Coverage</span>
+          </div>
+          <p className="text-sm text-[#475569] dark:text-[#94A3B8]">
+            Built with pilot polygons in Narmadapuram &amp; Sehore (MP) and a 3-tier Indian village /
+            pincode geocoder fused with live Open-Meteo weather across India.
+          </p>
+        </div>
+        <Link
+          to="/science"
+          className="inline-flex items-center gap-2 rounded-xl border border-[#0F2A4A]/20 bg-[#F8FAFC] px-4 py-2.5 text-xs font-bold text-[#0F2A4A] transition hover:bg-[#0F2A4A] hover:text-white dark:border-[#38BDF8]/30 dark:bg-[#0B1120] dark:text-[#38BDF8] dark:hover:bg-[#38BDF8] dark:hover:text-[#0B1120]"
+        >
+          <span>{t('homeExploreLab')}</span>
+          <ArrowRight className="h-3.5 w-3.5" />
+        </Link>
+      </section>
+    </div>
+  );
+}
