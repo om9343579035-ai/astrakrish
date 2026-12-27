@@ -1133,15 +1133,19 @@ export default function Doctor() {
     <div
       className={
         isFullscreen
-          ? 'fixed inset-0 z-[1500] flex flex-col bg-[#F8FAFC] p-3 sm:p-4 dark:bg-[#0B1120]'
+          ? 'fixed inset-0 z-[1500] flex h-[100dvh] flex-col overflow-hidden bg-[#F8FAFC] p-3 sm:p-4 dark:bg-[#0B1120]'
           : 'mx-auto max-w-7xl px-4 py-5'
       }
     >
       {/* Main Split Workspace: Collapsible Sidebar + Chat Panel */}
-      <div className={`flex gap-4 ${isFullscreen ? 'min-h-0 flex-1' : ''}`}>
+      <div className={`flex gap-4 ${isFullscreen ? 'min-h-0 flex-1 overflow-hidden' : ''}`}>
         {/* Desktop Sidebar */}
         {sidebarOpen && (
-          <aside className="hidden h-[calc(100vh-140px)] min-h-[600px] w-72 shrink-0 flex-col overflow-hidden rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] shadow-sm lg:flex dark:border-[#1E293B] dark:bg-[#111827]">
+          <aside
+            className={`hidden w-72 shrink-0 flex-col overflow-hidden rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] shadow-sm lg:flex dark:border-[#1E293B] dark:bg-[#111827] ${
+              isFullscreen ? 'h-full min-h-0' : 'h-[calc(100vh-140px)] min-h-[600px]'
+            }`}
+          >
             {renderSidebarContent()}
           </aside>
         )}
@@ -1170,9 +1174,13 @@ export default function Doctor() {
         )}
 
         {/* Main Right Chat Column */}
-        <div className="min-w-0 flex-1 space-y-3">
+        <div
+          className={`flex min-w-0 flex-1 flex-col gap-3 ${
+            isFullscreen ? 'min-h-0 overflow-hidden' : ''
+          }`}
+        >
           {/* Header & Controls */}
-          <div className="flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-4 shadow-sm dark:border-[#1E293B] dark:bg-[#111827]">
+          <div className="shrink-0 flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-4 shadow-sm dark:border-[#1E293B] dark:bg-[#111827]">
             <div className="flex items-start gap-3">
               {/* Sidebar Toggles */}
               <button
@@ -1295,7 +1303,7 @@ export default function Doctor() {
           </div>
 
           {/* Synced Location Weather Context Bar */}
-          <div className="flex flex-wrap items-center gap-2.5 rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] px-4 py-2 text-xs text-[#475569] shadow-sm dark:border-[#1E293B] dark:bg-[#111827] dark:text-[#94A3B8]">
+          <div className="shrink-0 flex flex-wrap items-center gap-2.5 rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] px-4 py-2 text-xs text-[#475569] shadow-sm dark:border-[#1E293B] dark:bg-[#111827] dark:text-[#94A3B8]">
             <span className="inline-flex items-center gap-1 font-bold text-[#0F2A4A] dark:text-[#38BDF8]">
               <MapPin className="h-3.5 w-3.5 text-[#15803D] dark:text-[#22C55E]" />
               Context:
@@ -1334,7 +1342,7 @@ export default function Doctor() {
               isFullscreen ? 'min-h-0 flex-1' : 'h-[65vh] min-h-[58vh]'
             }`}
           >
-            <div className="flex-1 space-y-4 overflow-y-auto bg-[#F8FAFC] p-4 dark:bg-[#0B1120]">
+            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain bg-[#F8FAFC] p-4 dark:bg-[#0B1120]">
               {messages.map((m) => {
                 const isThisLoadingTts = loadingTtsMessageId === m.id;
                 const isThisSpeaking = speakingMessageId === m.id;
