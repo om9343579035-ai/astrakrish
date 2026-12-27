@@ -15,8 +15,9 @@ const PRACTICE_FACTORS = {
   organic: 0.6,
 };
 
-// Indicative voluntary Indian green/carbon credit price (₹ per tonne CO2e)
-const INDICATIVE_RATE_INR_PER_TCO2 = 1200;
+// Standardized indicative voluntary Indian green/carbon credit price (₹ per tonne CO2e)
+// Methodology: IPCC Tier-1 / Verra indicative estimate
+const INDICATIVE_RATE_INR_PER_TCO2 = 1350;
 
 const MAX_CARBON_AREA = 10000;
 
@@ -79,12 +80,12 @@ export default function CarbonCreditEstimator({
       <div className="print-reset rounded-2xl border border-[#15803D]/25 bg-[#FFFFFF] p-4 shadow-sm dark:border-[#22C55E]/30 dark:bg-[#111827]">
         <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#15803D] dark:text-[#22C55E]">
           <Leaf className="h-4 w-4" />
-          <span>{t('carbonCompactTitle')}</span>
+          <span>Carbon Credit Benchmark (₹1,350 / tCO₂e)</span>
         </div>
         <div className="mt-2.5 grid grid-cols-2 gap-2 text-center text-xs">
           <div className="rounded-xl bg-[#F0FDF4] p-2 dark:bg-[#052E16]/50">
             <span className="block text-[10px] font-semibold text-[#475569] dark:text-[#94A3B8]">
-              {t('carbonSequestrationLabel')}
+              Annual Sequestration
             </span>
             <span className="text-base font-extrabold text-[#15803D] dark:text-[#86EFAC]">
               {estimate.annualTonnes} tCO₂e
@@ -92,7 +93,7 @@ export default function CarbonCreditEstimator({
           </div>
           <div className="rounded-xl bg-[#F8FAFC] p-2 dark:bg-[#0B1120]">
             <span className="block text-[10px] font-semibold text-[#475569] dark:text-[#94A3B8]">
-              {t('carbonCreditValueLabel')}
+              Indicative Value
             </span>
             <span className="text-base font-extrabold text-[#0F2A4A] dark:text-[#38BDF8]">
               ₹{estimate.annualInr.toLocaleString('en-IN')}/yr
@@ -100,7 +101,8 @@ export default function CarbonCreditEstimator({
           </div>
         </div>
         <p className="mt-2 text-[10px] text-[#64748B] dark:text-[#94A3B8]">
-          {t('carbonDisclaimer')}
+          Methodology: IPCC Tier-1 / Verra indicative estimate at ₹1,350 per tCO₂e (not certified
+          MRV credits).
         </p>
       </div>
     );
@@ -222,7 +224,10 @@ export default function CarbonCreditEstimator({
 
           <p className="flex items-start gap-1.5 rounded-xl bg-[#FFFFFF]/80 p-2.5 text-[10px] leading-relaxed text-[#475569] dark:bg-[#0B1120]/70 dark:text-[#94A3B8]">
             <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#0F2A4A] dark:text-[#38BDF8]" />
-            <span>{t('carbonDisclaimer')}</span>
+            <span>
+              {t('carbonDisclaimer')} Standardized benchmark: <b>₹1,350 / tCO₂e</b> (IPCC Tier-1 /
+              Verra indicative estimate).
+            </span>
           </p>
         </div>
       </div>

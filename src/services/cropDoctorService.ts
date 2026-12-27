@@ -219,11 +219,26 @@ function buildLocalFallbackReply(
   const lower = message.toLowerCase();
   const isPest = lower.includes('pest') || lower.includes('insect') || lower.includes('कीट') || lower.includes('spotted') || lower.includes('yellow');
 
+  // Scientist Mode ALWAYS uses crisp technical English regardless of selected Farmer UI language
+  if (mode === 'scientist') {
+    const vvDb = -10.8;
+    const vhDb = -17.2;
+    const vvLin = Math.pow(10, vvDb / 10);
+    const vhLin = Math.pow(10, vhDb / 10);
+    const rvi = ((4 * vhLin) / (vvLin + vhLin)).toFixed(3);
+    const ratio = (vhLin / vvLin).toFixed(3);
+    return (
+      `[Offline EO Baseline — ${place}] **Open-Meteo FAO-56 / Baseline Summary:** SMI ${smi}%, NDVI ${ndvi}, 48h P(rain) ${rain}%, 8-day ETc deficit ${deficit} mm.` +
+      (hasMedia ? ` (${imageCount} image/frame(s) queued — connect FastAPI + Gemini API for live pathology inference.)` : '') +
+      `\n\n- **Dual-Pol C-Band SAR Physics (Mandal et al., 2020):** Convert sigma0 from dB to linear power first ($\\sigma^0_{lin} = 10^{\\sigma^0_{dB}/10}$). Example baseline VV ${vvDb} dB / VH ${vhDb} dB yields linear \`VH/VV = ${ratio}\` and Dual-Pol \`RVI = 4·σVH / (σVV + σVH) = ${rvi}\`.` +
+      `\n- **Agronomic Action:** ${isPest ? 'Differentiate fungal blight lesions from piercing-sucking vectors; assess red-edge NDRE/NDVI drawdown prior to FRAC-rotated active intervention.' : 'Schedule precision irrigation to offset net FAO-56 deficit (`max(0, ETc − 0.8·P)`) and monitor NDMI before visible chlorosis.'}` +
+      `\n- **Source Attribution:** Meteorology from Open-Meteo FAO-56; spectral baselines from Sentinel-1/2 & EOS-04 regional priors.`
+    );
+  }
+
   const templates: Record<SupportedLanguage, string> = {
     English:
-      mode === 'scientist'
-        ? `[Local Demo Mode — ${place}] Soil Moisture Index (SMI): ${smi}%, NDVI: ${ndvi}, 48h Rain Prob: ${rain}%, 8d ETc Deficit: ${deficit} mm.${hasMedia ? ` (${imageCount} image/video frame(s) queued — start FastAPI + Gemini API key for live visual pathology.)` : ''} Guidance: ${isPest ? 'Evaluate leaf lesions for fungal blight vs piercing-sucking pests; prioritize bio-agents (Trichoderma viride / Neem 1500 ppm) before systemic chemistry.' : 'Align precision irrigation to FAO-56 net deficit and monitor NDMI drawdown ahead of visible chlorosis.'}`
-        : `[Local Demo Mode — ${place}] Current soil moisture is ${smi}% and 48h rain chance is ${rain}% (8-day water gap: ${deficit} mm).${hasMedia ? ` You attached ${imageCount} crop photo/frame(s). Start the FastAPI backend with your Gemini API key for live photo diagnosis.` : ''} Tip: Inspect leaf undersides early in the morning. Spray neem oil (3 ml/L) for mild pests and irrigate lightly in the evening only if rain chance stays low. Confidence: Medium (Weather-based).`,
+      `[Local Demo Mode — ${place}] Current soil moisture is ${smi}% and 48h rain chance is ${rain}% (8-day water gap: ${deficit} mm).${hasMedia ? ` You attached ${imageCount} crop photo/frame(s). Start the FastAPI backend with your Gemini API key for live photo diagnosis.` : ''} Tip: Inspect leaf undersides early in the morning. Spray neem oil (3 ml/L) for mild pests and irrigate lightly in the evening only if rain chance stays low. Confidence: Medium (Weather-based).`,
     Hindi:
       `[लोकल डेमो मोड — ${place}] मिट्टी की नमी ${smi}%, अगले 48 घंटे बारिश की संभावना ${rain}% और 8-दिन की पानी की कमी ${deficit} mm है।${hasMedia ? ` आपने ${imageCount} फोटो/फ्रेम जोड़े हैं — लाइव फोटो जाँच के लिए FastAPI बैकएंड और Gemini API कुंजी चालू करें।` : ''} सलाह: सुबह पत्तियों की निचली सतह देखें। शुरुआती कीट या धब्बों के लिए नीम तेल (3 ml/लीटर) का छिड़काव करें और बारिश न होने पर शाम को हल्की सिंचाई करें।`,
     Hinglish:

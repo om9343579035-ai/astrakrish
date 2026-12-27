@@ -298,7 +298,9 @@ export default function Planner() {
                 className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#15803D] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#166534] dark:bg-[#22C55E] dark:text-[#0B1120] dark:hover:bg-[#16A34A]"
               >
                 <Stethoscope className="h-3.5 w-3.5" />
-                {t('askDoctorAboutCrop')} {crop.name}
+                {isFarmer
+                  ? `${t('askDoctorAboutCrop')} ${crop.name}`
+                  : `Ask EO Copilot about ${crop.name}`}
               </button>
             </article>
           );

@@ -514,6 +514,9 @@ export default function Doctor() {
     const crop = searchParams.get('crop');
     if (!crop) return '';
     const locParam = searchParams.get('loc') || location.name;
+    if (mode === 'scientist') {
+      return `Perform SAR-optical stress assessment (linear Dual-Pol RVI / Mandal et al. 2020), FAO-56 Kc/ETc water balance, and technical pathology review for ${crop} near ${locParam}.`;
+    }
     if (langCode === 'hi') {
       return `${locParam} के पास ${crop} की फ़सल के लिए कीट रोकथाम, रोग चेतावनी और सिंचाई सलाह दें।`;
     }
@@ -954,7 +957,7 @@ export default function Doctor() {
 
       const result = await askCropDoctor({
         message: text,
-        language,
+        language: mode === 'scientist' ? 'English' : language,
         mode,
         location,
         mediaBlobs: useAttachments.map((m) => m.blob),
@@ -1083,9 +1086,15 @@ export default function Doctor() {
 
   const isLiveGemini = backendStatus.reachable && backendStatus.geminiConfigured;
   const hasUserMessages = messages.some((m) => m.sender === 'user');
+  const scientistPrompts = [
+    `Analyze C-Band SAR VV/VH linear backscatter & Dual-Pol RVI (Mandal et al., 2020) near ${location.name}`,
+    `Compute FAO-56 ETc, Tetens VPD & 8-day net irrigation deficit for ${location.name}`,
+    `Compare Sentinel-2 Red-Edge (NDVI/EVI/NDRE) vs SWIR NDMI for early water-stress detection`,
+    `Explain soil moisture inversion from Sentinel-1 / EOS-04 C-Band sigma0 & dielectric constant`,
+  ];
   const quickPrompts =
     mode === 'scientist'
-      ? [t('sciChip1'), t('sciChip2'), t('sciChip3'), t('sciChip4')]
+      ? scientistPrompts
       : [t('farmerChip1'), t('farmerChip2'), t('farmerChip3'), t('farmerChip4')];
   const effectivePromptsExpanded =
     promptsTouchedFor === activeSessionId ? promptsExpanded : !hasUserMessages;
@@ -1247,7 +1256,9 @@ export default function Doctor() {
               <div>
                 <div className="flex flex-wrap items-center gap-2">
                   <h1 className="text-lg font-extrabold tracking-tight text-[#0F172A] dark:text-[#F1F5F9]">
-                    {t('doctorTitle')}
+                    {mode === 'scientist'
+                      ? 'EO Research Copilot (ISRO / FAO-56 Technical Mode)'
+                      : t('doctorTitle')}
                   </h1>
                   {checkingHealth ? (
                     <span className="inline-flex items-center gap-1 rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-0.5 text-[11px] font-semibold text-[#475569] dark:border-[#1E293B] dark:bg-[#0B1120] dark:text-[#CBD5E1]">
@@ -1264,7 +1275,9 @@ export default function Doctor() {
                   )}
                 </div>
                 <p className="mt-0.5 text-xs text-[#475569] dark:text-[#94A3B8]">
-                  {t('doctorSubtitle')}
+                  {mode === 'scientist'
+                    ? 'Crisp technical English • Sentinel-1/2 linear SAR physics, FAO-56 ETc/VPD balance & pathology citations.'
+                    : t('doctorSubtitle')}
                 </p>
               </div>
             </div>
@@ -1556,7 +1569,9 @@ export default function Doctor() {
             <div className="border-t border-[#E2E8F0] bg-[#FFFFFF] px-4 py-1.5 dark:border-[#1E293B] dark:bg-[#111827]">
               <div className="flex items-center justify-between">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8]">
-                  {mode === 'scientist' ? t('scientistPromptsLabel') : t('quickPromptsLabel')}
+                  {mode === 'scientist'
+                    ? 'Technical Earth Observation Prompts'
+                    : t('quickPromptsLabel')}
                 </span>
                 {hasUserMessages && (
                   <button
@@ -1653,7 +1668,11 @@ export default function Doctor() {
                 type="text"
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                placeholder={t('doctorPlaceholder')}
+                placeholder={
+                  mode === 'scientist'
+                    ? 'Query SAR backscatter, FAO-56 ETc/VPD deficit, Sentinel-2 indices, or attach imagery…'
+                    : t('doctorPlaceholder')
+                }
                 className="min-w-[180px] flex-1 rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] px-3.5 py-2.5 text-sm text-[#0F172A] placeholder-[#64748B] focus:border-[#15803D] focus:bg-[#FFFFFF] focus:outline-none dark:border-[#334155] dark:bg-[#0B1120] dark:text-[#F1F5F9] dark:focus:border-[#22C55E]"
               />
 

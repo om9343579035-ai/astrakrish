@@ -66,6 +66,8 @@ import { fetchTtsAudioUrl } from '../services/cropDoctorService';
 import { findBhulekhPortal } from '../data/bhulekhPortals';
 import { computeSolarAndOverpass } from '../utils/solarGeometry';
 import CarbonCreditEstimator from '../components/CarbonCreditEstimator';
+import DataProvenanceDrawer from '../components/DataProvenanceDrawer';
+import { computeDualPolRadarMetrics } from '../utils/radarPhysics';
 import SatelliteMap from '../components/SatelliteMap';
 import { computeGeodesicAreaM2 } from '../utils/geo';
 import type {
@@ -90,16 +92,16 @@ interface SarPhysicsMetrics {
 }
 
 /**
- * Scientifically accurate Sentinel-1 C-Band cross-polarization metrics.
- * Never divides decibel (dB) values directly.
+ * Scientifically accurate Sentinel-1 C-Band cross-polarization metrics
+ * via linear power domain (Mandal et al., 2020 — Dual-Pol RVI).
  */
 function computeSarMetrics(vvDb: number, vhDb: number): SarPhysicsMetrics {
-  const crossPolDiffDb = Number((vhDb - vvDb).toFixed(1));
-  const sigmaVV = Math.pow(10, vvDb / 10);
-  const sigmaVH = Math.pow(10, vhDb / 10);
-  const linearVhVvRatio = Number(Math.pow(10, (vhDb - vvDb) / 10).toFixed(2));
-  const rvi = Number(((4 * sigmaVH) / (sigmaVV + sigmaVH)).toFixed(2));
-  return { crossPolDiffDb, linearVhVvRatio, rvi };
+  const m = computeDualPolRadarMetrics(vvDb, vhDb);
+  return {
+    crossPolDiffDb: Number(m.crossPolDiffDb.toFixed(1)),
+    linearVhVvRatio: Number(m.linearVhVvRatio.toFixed(2)),
+    rvi: Number(m.rvi.toFixed(2)),
+  };
 }
 
 interface TelemetrySnapshot {
@@ -370,30 +372,46 @@ export default function Dashboard() {
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h3 className="text-sm font-extrabold text-[#0F2A4A] dark:text-[#38BDF8]">
-            {t('explainStressTitle')}
+            {isScientist
+              ? 'Explainable Stress Attribution & Data Sources'
+              : t('explainStressTitle')}
           </h3>
           <p className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
-            {t('explainStressSub')}
+            {isScientist
+              ? 'Decomposes composite water-stress score into meteorological deficit, VPD demand, and canopy/soil moisture priors.'
+              : t('explainStressSub')}
           </p>
         </div>
         <div className="flex flex-wrap gap-1 text-[10px] font-bold">
           <span className="rounded-full border border-[#0284C7]/25 bg-[#F0F9FF] px-2 py-0.5 text-[#0369A1] dark:border-[#38BDF8]/30 dark:bg-[#0C4A6E]/40 dark:text-[#7DD3FC]">
-            {t('provenanceOpenMeteo')}
+            {isScientist ? 'Live Open-Meteo FAO-56' : t('provenanceOpenMeteo')}
           </span>
           <span className="rounded-full border border-[#0F2A4A]/20 bg-[#F8FAFC] px-2 py-0.5 text-[#0F2A4A] dark:border-[#38BDF8]/25 dark:bg-[#0B1120] dark:text-[#38BDF8]">
-            {t('provenanceEoBaseline')}
+            {isScientist ? 'Calibrated Sentinel-1/2 Baseline' : t('provenanceEoBaseline')}
           </span>
           <span className="rounded-full border border-[#15803D]/25 bg-[#F0FDF4] px-2 py-0.5 text-[#15803D] dark:border-[#22C55E]/30 dark:bg-[#052E16]/50 dark:text-[#86EFAC]">
-            {t('provenanceFao56')}
+            {isScientist ? 'FAO-56 Water Balance' : t('provenanceFao56')}
           </span>
         </div>
       </div>
 
       <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3 text-xs">
         {[
-          { label: t('factorRainDeficit'), pct: stressFactors.rainPct, color: 'bg-[#D97706]' },
-          { label: `${t('factorHeatVpd')} (${stressFactors.vpd} kPa)`, pct: stressFactors.heatPct, color: 'bg-[#0284C7]' },
-          { label: t('factorCanopyMoisture'), pct: stressFactors.canopyPct, color: 'bg-[#15803D] dark:bg-[#22C55E]' },
+          {
+            label: isScientist ? '8-Day Rainfall Deficit' : t('factorRainDeficit'),
+            pct: stressFactors.rainPct,
+            color: 'bg-[#D97706]',
+          },
+          {
+            label: `${isScientist ? 'Atmospheric Heat / VPD' : t('factorHeatVpd')} (${stressFactors.vpd} kPa)`,
+            pct: stressFactors.heatPct,
+            color: 'bg-[#0284C7]',
+          },
+          {
+            label: isScientist ? 'Canopy / Soil Moisture Baseline' : t('factorCanopyMoisture'),
+            pct: stressFactors.canopyPct,
+            color: 'bg-[#15803D] dark:bg-[#22C55E]',
+          },
         ].map((item) => (
           <div key={item.label} className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-2.5 dark:border-[#1E293B] dark:bg-[#0B1120]">
             <div className="flex items-center justify-between gap-2">
@@ -1731,7 +1749,7 @@ export default function Dashboard() {
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <span className="rounded bg-[#0F2A4A] px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-white dark:bg-[#38BDF8] dark:text-[#0B1120]">
-                {t('gisHeaderTag')}
+                ISRO EO GIS Command Center
               </span>
               {pinButton}
               {geocodingPin && (
@@ -1758,15 +1776,15 @@ export default function Dashboard() {
         <aside className="no-print space-y-3 xl:col-span-2">
           <div className="rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-3 shadow-sm dark:border-[#1E293B] dark:bg-[#111827]">
             <p className="mb-2 flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-[#0F2A4A] dark:text-[#38BDF8]">
-              <Globe className="h-3.5 w-3.5" /> {t('basemapLabel')}
+              <Globe className="h-3.5 w-3.5" /> Basemap Layer
             </p>
             <div className="grid grid-cols-2 gap-1.5 xl:grid-cols-1">
               {(
                 [
-                  ['hybrid', t('basemapHybrid')],
-                  ['satellite', t('basemapClean')],
-                  ['bhuvan', t('basemapBhuvan')],
-                  ['street', t('basemapStreet')],
+                  ['hybrid', 'Satellite Hybrid'],
+                  ['satellite', 'Satellite Clean'],
+                  ['bhuvan', 'ISRO Bhuvan (WMS)'],
+                  ['street', 'OpenStreetMap'],
                 ] as [BasemapMode, string][]
               ).map(([id, label]) => (
                 <button
@@ -1787,7 +1805,7 @@ export default function Dashboard() {
 
           <div className="rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-3 shadow-sm dark:border-[#1E293B] dark:bg-[#111827]">
             <p className="mb-2 flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-[#0F2A4A] dark:text-[#38BDF8]">
-              <Layers className="h-3.5 w-3.5" /> {t('spectralLayersLabel')}
+              <Layers className="h-3.5 w-3.5" /> Spectral Layers
             </p>
             <div className="grid grid-cols-2 gap-1.5 xl:grid-cols-1">
               {LAYER_TABS.map((tab) => (
@@ -1813,7 +1831,7 @@ export default function Dashboard() {
           {/* Sensor Fusion & Cloud Controls */}
           <div className="space-y-1.5 rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-3 shadow-sm dark:border-[#1E293B] dark:bg-[#111827]">
             <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#0F2A4A] dark:text-[#38BDF8]">
-              {t('sensorControlsLabel')}
+              Sensor Controls
             </p>
             <button
               type="button"
@@ -1825,7 +1843,7 @@ export default function Dashboard() {
               }`}
             >
               <CloudRain className="h-3.5 w-3.5 shrink-0" />
-              <span>{cloudCoverOn ? t('cloudSimOn') : t('cloudSimOff')}</span>
+              <span>{cloudCoverOn ? 'Monsoon Cloud: ON' : 'Monsoon Cloud: OFF'}</span>
             </button>
 
             <button
@@ -1982,10 +2000,10 @@ export default function Dashboard() {
               </div>
               <span className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-bold ${stressBadgeClass}`}>
                 {telemetry.stressLevel === 'Optimal'
-                  ? t('optimalMoistureBadge')
+                  ? 'Optimal Moisture (Low Stress)'
                   : telemetry.stressLevel === 'Moderate'
-                    ? t('moderateStressBadge')
-                    : t('criticalStressBadge')}
+                    ? 'Moderate Stress'
+                    : 'Critical Stress'}
               </span>
             </div>
 
@@ -2012,7 +2030,7 @@ export default function Dashboard() {
             {/* Scientifically Accurate Sentinel-1 C-Band SAR Metrics */}
             <div className="mt-2 rounded-xl border border-[#0F2A4A]/15 bg-[#F8FAFC] p-3 text-xs dark:border-[#38BDF8]/25 dark:bg-[#0B1120]">
               <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#0F2A4A] dark:text-[#38BDF8]">
-                {t('sarPhysicsTitle')}
+                C-Band SAR Physics (Mandal et al., 2020)
               </p>
               <div className="mt-1.5 grid grid-cols-2 gap-1.5 text-[11px]">
                 <div>
@@ -2171,7 +2189,7 @@ export default function Dashboard() {
         {/* SAR–Optical Stress Attribution Card */}
         <div className="print-reset rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-5 shadow-sm lg:col-span-4 dark:border-[#1E293B] dark:bg-[#111827]">
           <h3 className="text-sm font-extrabold text-[#0F2A4A] dark:text-[#38BDF8]">
-            {t('stressAttributionTitle')}
+            SAR–Optical Fusion Stress Attribution
           </h3>
           <p className="mt-0.5 text-[11px] text-[#475569] dark:text-[#94A3B8]">
             Separates moisture deficit vs canopy structure vs optical cloud blockage using linear C-Band backscatter.
@@ -2257,15 +2275,17 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {/* Explainable Stress Attribution + Live Solar Geometry & Sentinel Overpass HUD + Carbon Summary */}
+      {/* Explainable Stress Attribution + Scientific Data Provenance Drawer + Solar HUD + Carbon Summary */}
       {explainableStressCard}
+
+      <DataProvenanceDrawer />
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         <div className="print-reset rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-4 shadow-sm lg:col-span-8 dark:border-[#1E293B] dark:bg-[#111827]">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#0F2A4A] dark:text-[#38BDF8]">
               <SunMedium className="h-4 w-4 text-[#D97706]" />
-              {t('solarHudTitle')}
+              Live Solar Geometry &amp; Satellite Overpass HUD
             </h3>
             <span className="rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-0.5 text-[10px] font-bold text-[#475569] dark:border-[#1E293B] dark:bg-[#0B1120] dark:text-[#CBD5E1]">
               {solarHud.isDaytime ? 'Daytime Acquisition Window' : 'Nighttime (SAR Active)'}
@@ -2274,7 +2294,7 @@ export default function Dashboard() {
           <div className="mt-3 grid grid-cols-2 gap-2.5 text-center sm:grid-cols-5 text-xs">
             <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-2.5 dark:border-[#1E293B] dark:bg-[#0B1120]">
               <span className="block text-[10px] font-semibold text-[#475569] dark:text-[#94A3B8]">
-                {t('solarZenithLabel')}
+                Solar Zenith
               </span>
               <span className="font-mono text-sm font-extrabold text-[#0F172A] dark:text-[#F1F5F9]">
                 {solarHud.zenithDeg}°
@@ -2282,7 +2302,7 @@ export default function Dashboard() {
             </div>
             <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-2.5 dark:border-[#1E293B] dark:bg-[#0B1120]">
               <span className="block text-[10px] font-semibold text-[#475569] dark:text-[#94A3B8]">
-                {t('solarAzimuthLabel')}
+                Solar Azimuth
               </span>
               <span className="font-mono text-sm font-extrabold text-[#0F172A] dark:text-[#F1F5F9]">
                 {solarHud.azimuthDeg}°
@@ -2290,7 +2310,7 @@ export default function Dashboard() {
             </div>
             <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-2.5 dark:border-[#1E293B] dark:bg-[#0B1120]">
               <span className="block text-[10px] font-semibold text-[#475569] dark:text-[#94A3B8]">
-                {t('daylightLabel')}
+                Daylight Duration
               </span>
               <span className="font-mono text-sm font-extrabold text-[#D97706] dark:text-[#FBBF24]">
                 {solarHud.daylightHours} h
@@ -2298,7 +2318,7 @@ export default function Dashboard() {
             </div>
             <div className="rounded-xl border border-[#0F2A4A]/20 bg-[#F8FAFC] p-2.5 dark:border-[#38BDF8]/30 dark:bg-[#0B1120]">
               <span className="block text-[10px] font-semibold text-[#475569] dark:text-[#94A3B8]">
-                {t('s1RevisitLabel')}
+                Sentinel-1 Revisit (12d)
               </span>
               <span className="font-mono text-sm font-extrabold text-[#0F2A4A] dark:text-[#38BDF8]">
                 ~{solarHud.s1NextDays}d
@@ -2306,7 +2326,7 @@ export default function Dashboard() {
             </div>
             <div className="rounded-xl border border-[#15803D]/25 bg-[#F0FDF4] p-2.5 dark:border-[#22C55E]/35 dark:bg-[#052E16]/45">
               <span className="block text-[10px] font-semibold text-[#475569] dark:text-[#94A3B8]">
-                {t('s2RevisitLabel')}
+                Sentinel-2 Revisit (5d)
               </span>
               <span className="font-mono text-sm font-extrabold text-[#15803D] dark:text-[#22C55E]">
                 ~{solarHud.s2NextDays}d

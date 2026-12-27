@@ -193,6 +193,7 @@ export default function SatelliteMap({
   const onAddDrawPointRef = useRef(onAddDrawPoint);
   const cursorHudRef = useRef<HTMLSpanElement | null>(null);
   const [bhuvanFallbackActive, setBhuvanFallbackActive] = useState(false);
+  const [bhuvanLoaded, setBhuvanLoaded] = useState(false);
 
   useEffect(() => {
     onMapClickRef.current = onMapClick;
@@ -266,11 +267,13 @@ export default function SatelliteMap({
     if (!map) return;
 
     setBhuvanFallbackActive(false);
+    setBhuvanLoaded(false);
 
     if (baseLayerRef.current) {
       map.removeLayer(baseLayerRef.current);
     }
 
+    let bhuvanTimeoutId: number | null = null;
     let nextLayer: L.Layer;
     if (basemap === 'hybrid') {
       // True Satellite Hybrid: Esri World Imagery + Place/Village Labels + Roads/Transportation
@@ -303,35 +306,73 @@ export default function SatelliteMap({
       ).addTo(group);
       nextLayer = group;
     } else if (basemap === 'bhuvan') {
+      // Try ISRO Bhuvan NRSC WMS first; on error or 6s timeout, fall back cleanly to Esri Imagery + Reference Labels
       const group = L.layerGroup();
       L.tileLayer(
         'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
         {
-          attribution: 'Esri Imagery + ISRO Bhuvan NRSC',
+          attribution: 'Esri World Imagery',
           maxNativeZoom: 18,
           maxZoom: 20,
         }
       ).addTo(group);
 
+      let fallbackAdded = false;
+      let loadedAnyBhuvanTile = false;
+      const activateHonestFallback = () => {
+        if (fallbackAdded) return;
+        fallbackAdded = true;
+        setBhuvanFallbackActive(true);
+        setBhuvanLoaded(false);
+        L.tileLayer(
+          'https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
+          {
+            attribution: 'Esri Reference Labels',
+            maxNativeZoom: 18,
+            maxZoom: 20,
+            opacity: 0.95,
+          }
+        ).addTo(group);
+        L.tileLayer(
+          'https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}',
+          {
+            attribution: 'Esri Roads',
+            maxNativeZoom: 18,
+            maxZoom: 20,
+            opacity: 0.8,
+          }
+        ).addTo(group);
+      };
+
       const bhuvanWms = L.tileLayer.wms('https://bhuvan-vec1.nrsc.gov.in/bhuvan/gwc/service/wms', {
         layers: 'india3',
         format: 'image/png',
         transparent: true,
-        opacity: 0.65,
+        opacity: 0.7,
         maxZoom: 20,
-        attribution: 'ISRO Bhuvan NRSC',
+        attribution: 'ISRO Bhuvan NRSC WMS',
       });
 
       let errorCount = 0;
       bhuvanWms.on('tileerror', () => {
         errorCount += 1;
-        if (errorCount >= 2) {
-          setBhuvanFallbackActive(true);
+        if (errorCount >= 2 && !loadedAnyBhuvanTile) {
+          if (bhuvanTimeoutId !== null) window.clearTimeout(bhuvanTimeoutId);
+          activateHonestFallback();
         }
       });
       bhuvanWms.on('tileload', () => {
+        loadedAnyBhuvanTile = true;
+        if (bhuvanTimeoutId !== null) window.clearTimeout(bhuvanTimeoutId);
         setBhuvanFallbackActive(false);
+        setBhuvanLoaded(true);
       });
+
+      bhuvanTimeoutId = window.setTimeout(() => {
+        if (!loadedAnyBhuvanTile) {
+          activateHonestFallback();
+        }
+      }, 6000);
 
       bhuvanWms.addTo(group);
       nextLayer = group;
@@ -345,7 +386,7 @@ export default function SatelliteMap({
       nextLayer = L.tileLayer(
         'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
         {
-          attribution: 'Esri World Imagery • Sentinel-1/2 Overlay',
+          attribution: 'Esri World Imagery',
           maxNativeZoom: 18,
           maxZoom: 20,
         }
@@ -354,6 +395,10 @@ export default function SatelliteMap({
 
     nextLayer.addTo(map);
     baseLayerRef.current = nextLayer;
+
+    return () => {
+      if (bhuvanTimeoutId !== null) window.clearTimeout(bhuvanTimeoutId);
+    };
   }, [basemap]);
 
   // Render Madhya Pradesh Pilot Polygons
@@ -569,10 +614,22 @@ export default function SatelliteMap({
         </div>
       )}
 
-      {/* ISRO Bhuvan fallback badge */}
-      {basemap === 'bhuvan' && bhuvanFallbackActive && (
-        <div className="pointer-events-none absolute left-3 top-12 z-[400] rounded-lg border border-[#D97706]/40 bg-[#FFFBEB]/95 px-2.5 py-1 text-[10px] font-bold text-[#92400E] shadow-sm dark:bg-[#451A03]/90 dark:text-[#FCD34D]">
-          ISRO Bhuvan WMS unavailable — showing Esri World Imagery
+      {/* Honest Active Basemap Attribution Badge for ISRO Bhuvan */}
+      {basemap === 'bhuvan' && (
+        <div
+          className={`pointer-events-none absolute left-3 top-12 z-[400] max-w-[80%] rounded-lg border px-2.5 py-1 text-[10px] font-bold shadow-sm ${
+            bhuvanFallbackActive
+              ? 'border-[#D97706]/40 bg-[#FFFBEB]/95 text-[#92400E] dark:bg-[#451A03]/90 dark:text-[#FCD34D]'
+              : bhuvanLoaded
+                ? 'border-[#15803D]/40 bg-[#F0FDF4]/95 text-[#15803D] dark:bg-[#052E16]/90 dark:text-[#86EFAC]'
+                : 'border-[#0F2A4A]/25 bg-[#FFFFFF]/95 text-[#0F2A4A] dark:bg-[#111827]/95 dark:text-[#38BDF8]'
+          }`}
+        >
+          {bhuvanFallbackActive
+            ? 'ISRO Bhuvan WMS timed out — Active: Esri World Imagery + Reference Labels'
+            : bhuvanLoaded
+              ? 'Active Layer: ISRO Bhuvan NRSC WMS + Esri World Imagery'
+              : 'Connecting to ISRO Bhuvan NRSC WMS (auto-fallback to Esri Imagery + Labels in 6s)…'}
         </div>
       )}
 

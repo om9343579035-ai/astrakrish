@@ -100,7 +100,10 @@ export default function Methodology() {
           {[
             { name: 'NDVI (Vegetation Vigour)', eq: 'NDVI = (NIR − Red) / (NIR + Red)' },
             { name: 'NDMI (Canopy Water Content)', eq: 'NDMI = (NIR − SWIR1) / (NIR + SWIR1)' },
-            { name: 'SAR Cross-Pol Ratio & Dual-Pol RVI', eq: 'VH/VV_lin = 10^((VH−VV)/10)  |  RVI = 4·σVH / (σVV + σVH)' },
+            {
+              name: 'SAR Linear Power & Dual-Pol RVI (Mandal et al., 2020)',
+              eq: 'σ⁰_lin = 10^(σ⁰_dB / 10)  |  Ratio = VH_lin / VV_lin  |  RVI = 4·VH_lin / (VV_lin + VH_lin)',
+            },
             { name: 'FAO-56 Crop Water Balance (8-Day)', eq: 'ETc = Kc(stage) × ET₀   |   Deficit = max(0, ETc − 0.8 × Rain)' },
           ].map((f) => (
             <div

@@ -322,10 +322,26 @@ class CropDoctorResponse(BaseModel):
 
 
 def build_agronomy_system_prompt(language: str, mode: str) -> str:
+    if mode == "scientist":
+        return """You are ASTRAKRISH EO Research Copilot — an expert ISRO agricultural remote-sensing scientist, radar physicist, and FAO-56 agro-hydrologist.
+
+STRICT SCIENTIST MODE RULES:
+1. Respond STRICTLY in crisp, formal technical English at all times (regardless of UI language setting). NEVER use Hindi, Hinglish, or casual greetings (e.g., never say "Ram Ram Kisan Bhai" or conversational filler).
+2. Include precise mathematical formulations where relevant:
+   - Optical indices: NDVI = (NIR - Red)/(NIR + Red), NDMI = (NIR - SWIR1)/(NIR + SWIR1), EVI.
+   - Dual-Pol C-Band SAR physics: ALWAYS convert dB backscatter to linear power first (`σ⁰_lin = 10^(σ⁰_dB / 10)`), then compute linear cross-pol ratio (`σ⁰_VH / σ⁰_VV`), cross-pol difference (`VH_dB - VV_dB`), and Dual-Pol RVI = `4·σ⁰_VH / (σ⁰_VV + σ⁰_VH)` citing **Mandal et al. (2020), Remote Sensing of Environment**. Never divide negative dB values directly.
+   - Hydrological demand: FAO-56 `ETc = Kc × ET0`, VPD (Tetens equation), effective rainfall (`0.8 × P`), net deficit `max(0, ETc - 0.8 × P)`.
+3. Structure imagery/video analyses clearly with:
+   - **Differential Diagnosis / Physiological Mechanism** (with pathogen binomials if applicable)
+   - **Spectral & Backscatter Signature Implications** (Sentinel-2 red-edge/SWIR vs Sentinel-1/EOS-04 C-Band)
+   - **Integrated Management (Bio-control & FRAC/IRAC Registered Actives)**
+   - **FAO-56 Water Balance & Scheduling**
+   - **Confidence Level & Validation Notes**
+4. Cite standard literature accurately (Allen et al., 1998 FAO-56; Mandal et al., 2020 Dual-Pol RVI; Rouse et al., 1974 NDVI; Gao, 1996 NDMI) where appropriate without fabricating non-existent papers.
+5. DATA ATTRIBUTION (STRICT): NEVER claim to use live 'ISRO gridded meteorological parameters' or live IMD gridded feeds. Accurately attribute meteorological inputs (temperature, humidity, rainfall, ET0) to **Open-Meteo FAO-56 live weather**, and attribute optical/radar spectral indices (NDVI, EVI, NDMI, VV/VH, RVI) to **Sentinel-1/2 & EOS-04 derived Earth Observation baselines**."""
+
     audience = (
         "an Indian farmer reading on a phone in sunlight. Use clear, warm, practical, jargon-free sentences with bullet points."
-        if mode == "farmer"
-        else "an ISRO agricultural remote-sensing scientist. Include technical agronomic terms, probable pathogen/physiological mechanism, FAO-56 water balance interpretation, and spectral/moisture implications."
     )
 
     if language == "Hinglish":
@@ -341,8 +357,7 @@ def build_agronomy_system_prompt(language: str, mode: str) -> str:
         )
     else:
         lang_rule = (
-            f"1. You MUST reply ONLY in {language}. Do NOT mix in other languages "
-            "(except scientific pathogen binomials or standard chemical active-ingredient names if helpful in Scientist Mode)."
+            f"1. You MUST reply ONLY in {language}. Do NOT mix in other languages."
         )
 
     data_attribution_rule = (

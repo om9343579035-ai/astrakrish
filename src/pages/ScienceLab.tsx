@@ -2,17 +2,16 @@ import { useState } from 'react';
 import { FlaskConical, BarChart3, BookOpen } from 'lucide-react';
 import Analytics from './Analytics';
 import Methodology from './Methodology';
-import { useLanguage } from '../context/LanguageContext';
+import DataProvenanceDrawer from '../components/DataProvenanceDrawer';
 
 type LabTab = 'analytics' | 'methodology';
 
 export default function ScienceLab() {
   const [tab, setTab] = useState<LabTab>('analytics');
-  const { t } = useLanguage();
 
   return (
     <div>
-      <div className="mx-auto max-w-7xl px-4 pt-6">
+      <div className="mx-auto max-w-7xl space-y-3 px-4 pt-6">
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-4 shadow-sm dark:border-[#1E293B] dark:bg-[#111827]">
           <div className="flex items-center gap-2.5">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#0F2A4A] text-white dark:bg-[#38BDF8] dark:text-[#0B1120]">
@@ -20,10 +19,10 @@ export default function ScienceLab() {
             </div>
             <div>
               <h1 className="text-base font-extrabold text-[#0F2A4A] dark:text-[#38BDF8]">
-                {t('scienceTitle')}
+                ISRO Earth Observation &amp; ML Validation Lab
               </h1>
               <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
-                {t('scienceSubtitle')}
+                Temporal SAR–optical phenology, Mandal et al. (2020) linear Dual-Pol RVI physics &amp; classification benchmarks
               </p>
             </div>
           </div>
@@ -39,7 +38,7 @@ export default function ScienceLab() {
               }`}
             >
               <BarChart3 className="h-3.5 w-3.5" />
-              {t('scienceTabAnalytics')}
+              Analytics &amp; Validation
             </button>
             <button
               type="button"
@@ -51,10 +50,12 @@ export default function ScienceLab() {
               }`}
             >
               <BookOpen className="h-3.5 w-3.5" />
-              {t('scienceTabMethodology')}
+              Methodology &amp; Equations
             </button>
           </div>
         </div>
+
+        <DataProvenanceDrawer />
       </div>
 
       {tab === 'analytics' ? <Analytics /> : <Methodology />}

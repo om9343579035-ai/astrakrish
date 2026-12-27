@@ -15,6 +15,7 @@ import { Activity, Award, CheckCircle2, Layers, Cpu } from 'lucide-react';
 import { PILOT_FIELDS, MODEL_VALIDATION } from '../data/pilotFields';
 import type { GrowthStage, PilotField } from '../data/pilotFields';
 import { useTheme } from '../context/ThemeContext';
+import { computeDualPolRadarMetrics } from '../utils/radarPhysics';
 
 const PHENOLOGY_STAGES: GrowthStage[] = [
   'Sowing',
@@ -27,6 +28,7 @@ export default function Analytics() {
   const { isDark } = useTheme();
   const [selectedField, setSelectedField] = useState<PilotField>(PILOT_FIELDS[0]);
   const currentStageIdx = PHENOLOGY_STAGES.indexOf(selectedField.growthStage);
+  const radarMetrics = computeDualPolRadarMetrics(selectedField.sarVvDb, selectedField.sarVhDb);
 
   const axisColor = isDark ? '#94A3B8' : '#475569';
   const gridColor = isDark ? '#1E293B' : '#E2E8F0';
@@ -51,13 +53,13 @@ export default function Analytics() {
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap gap-2">
           {PILOT_FIELDS.map((field) => (
             <button
               key={field.id}
               type="button"
               onClick={() => setSelectedField(field)}
-              className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
+              className={`min-w-0 max-w-full whitespace-normal break-words rounded-lg border px-3 py-1.5 text-left text-xs font-semibold leading-snug transition ${
                 selectedField.id === field.id
                   ? 'border-[#0F2A4A] bg-[#0F2A4A] text-white dark:border-[#38BDF8] dark:bg-[#38BDF8] dark:text-[#0B1120]'
                   : 'border-[#E2E8F0] bg-[#F8FAFC] text-[#475569] hover:border-[#0F2A4A]/40 dark:border-[#1E293B] dark:bg-[#0B1120] dark:text-[#CBD5E1]'
@@ -162,6 +164,39 @@ export default function Analytics() {
                 <Line type="monotone" dataKey="sarVhDb" name="SAR VH (dB)" stroke={isDark ? '#38BDF8' : '#0F2A4A'} strokeWidth={2.5} dot={{ r: 4 }} />
               </ComposedChart>
             </ResponsiveContainer>
+          </div>
+
+          <div className="mt-3 rounded-xl border border-[#0F2A4A]/15 bg-[#F8FAFC] p-3 text-[11px] dark:border-[#38BDF8]/25 dark:bg-[#0B1120]">
+            <div className="flex flex-wrap items-center justify-between gap-1">
+              <span className="font-bold text-[#0F2A4A] dark:text-[#38BDF8]">
+                Linear Power Domain Physics (Mandal et al., 2020 — Dual-Pol RVI)
+              </span>
+              <span className="font-mono text-[10px] text-[#475569] dark:text-[#94A3B8]">
+                σ⁰_lin = 10^(dB/10)
+              </span>
+            </div>
+            <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4 font-mono">
+              <div className="rounded-lg bg-[#FFFFFF] p-2 dark:bg-[#111827]">
+                <span className="block text-[9px] font-sans font-semibold text-[#475569] dark:text-[#94A3B8]">VV Linear</span>
+                <span className="font-bold text-[#0F172A] dark:text-[#F1F5F9]">{radarMetrics.sigmaVvLin.toFixed(4)}</span>
+              </div>
+              <div className="rounded-lg bg-[#FFFFFF] p-2 dark:bg-[#111827]">
+                <span className="block text-[9px] font-sans font-semibold text-[#475569] dark:text-[#94A3B8]">VH Linear</span>
+                <span className="font-bold text-[#0F172A] dark:text-[#F1F5F9]">{radarMetrics.sigmaVhLin.toFixed(4)}</span>
+              </div>
+              <div className="rounded-lg bg-[#FFFFFF] p-2 dark:bg-[#111827]">
+                <span className="block text-[9px] font-sans font-semibold text-[#475569] dark:text-[#94A3B8]">VH_lin / VV_lin</span>
+                <span className="font-bold text-[#0F2A4A] dark:text-[#38BDF8]">{radarMetrics.linearVhVvRatio.toFixed(3)}</span>
+              </div>
+              <div className="rounded-lg bg-[#F0FDF4] p-2 dark:bg-[#052E16]/50">
+                <span className="block text-[9px] font-sans font-semibold text-[#15803D] dark:text-[#86EFAC]">Dual-Pol RVI</span>
+                <span className="font-extrabold text-[#15803D] dark:text-[#86EFAC]">{radarMetrics.rvi.toFixed(3)}</span>
+              </div>
+            </div>
+            <p className="mt-1.5 text-[10px] text-[#475569] dark:text-[#94A3B8]">
+              RVI = 4·VH_lin / (VV_lin + VH_lin). Negative dB values are never divided directly.
+              Cite: Mandal et al. (2020), <i>Remote Sensing of Environment</i> 247:111954.
+            </p>
           </div>
         </div>
       </div>
