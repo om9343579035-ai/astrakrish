@@ -66,7 +66,8 @@ import { fetchTtsAudioUrl } from '../services/cropDoctorService';
 import { findBhulekhPortal } from '../data/bhulekhPortals';
 import { computeSolarAndOverpass } from '../utils/solarGeometry';
 import CarbonCreditEstimator from '../components/CarbonCreditEstimator';
-import SatelliteMap, { computeGeodesicAreaM2 } from '../components/SatelliteMap';
+import SatelliteMap from '../components/SatelliteMap';
+import { computeGeodesicAreaM2 } from '../utils/geo';
 import type {
   ActiveMapLocation,
   BasemapMode,
@@ -248,7 +249,19 @@ export default function Dashboard() {
   const [showDropdown, setShowDropdown] = useState(false);
 
   const [layerMode, setLayerMode] = useState<MapLayerMode>('stress');
-  const [basemap, setBasemap] = useState<BasemapMode>('satellite');
+  const [basemapByMode, setBasemapByMode] = useState<{ farmer: BasemapMode; scientist: BasemapMode }>({
+    farmer: 'hybrid',
+    scientist: 'satellite',
+  });
+  const basemap: BasemapMode = isScientist ? basemapByMode.scientist : basemapByMode.farmer;
+  const setBasemap = useCallback(
+    (next: BasemapMode) => {
+      setBasemapByMode((prev) =>
+        isScientist ? { ...prev, scientist: next } : { ...prev, farmer: next }
+      );
+    },
+    [isScientist]
+  );
   const [cloudCoverOn, setCloudCoverOn] = useState<boolean>(false);
   const [sarPenetrationOn, setSarPenetrationOn] = useState<boolean>(true);
   const [waterData, setWaterData] = useState<IrrigationSummary | null>(null);
@@ -298,14 +311,6 @@ export default function Dashboard() {
     };
   }, [stopAdvisoryAudio]);
 
-  // Default basemap: Satellite in Scientist Mode, Satellite Hybrid in Farmer Mode
-  useEffect(() => {
-    setBasemap(isScientist ? 'satellite' : 'hybrid');
-    if (!isScientist) {
-      setDrawMode(false);
-    }
-  }, [isScientist]);
-
   useEffect(() => {
     return () => {
       if (clickDebounceRef.current !== null) window.clearTimeout(clickDebounceRef.current);
@@ -316,10 +321,7 @@ export default function Dashboard() {
   // Fast 300ms debounced autocomplete search hitting backend 3-tier geocoder
   useEffect(() => {
     const trimmed = searchText.trim();
-    if (!showDropdown || trimmed.length < 2) {
-      if (!trimmed) setSearchResults(POPULAR_INDIA_LOCATIONS);
-      return;
-    }
+    if (!showDropdown || trimmed.length < 2) return;
 
     if (searchDebounceRef.current !== null) {
       window.clearTimeout(searchDebounceRef.current);
@@ -334,6 +336,9 @@ export default function Dashboard() {
       })();
     }, 300);
   }, [searchText, showDropdown]);
+
+  const displayedSearchResults =
+    searchText.trim().length < 2 ? POPULAR_INDIA_LOCATIONS : searchResults;
 
   const telemetry = useMemo<TelemetrySnapshot>(() => {
     if (selectedField) return fieldToTelemetry(selectedField);
@@ -541,8 +546,17 @@ export default function Dashboard() {
     const smi = selectedField
       ? selectedField.smi
       : deriveBaselineTelemetry(activeLocation.lat, activeLocation.lon, 25).smi;
-    void loadWeather(activeLocation.lat, activeLocation.lon, kc, smi);
-  }, [activeLocation.lat, activeLocation.lon, selectedField, loadWeather]);
+    let cancelled = false;
+    void fetch8DayWaterBalance(activeLocation.lat, activeLocation.lon, kc, smi).then((data) => {
+      if (!cancelled) {
+        setWaterData(data);
+        setLoadingWeather(false);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeLocation.lat, activeLocation.lon, selectedField]);
 
   // Handle query params from Home search bar (?q=...&lat=...&lon=...)
   useEffect(() => {
@@ -1067,7 +1081,7 @@ export default function Dashboard() {
         </button>
       </form>
 
-      {showDropdown && searchResults.length > 0 && (
+      {showDropdown && displayedSearchResults.length > 0 && (
         <div className="absolute left-0 right-0 top-full z-[1100] mt-1.5 max-h-72 overflow-y-auto rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-1.5 shadow-xl dark:border-[#1E293B] dark:bg-[#111827]">
           <div className="flex items-center justify-between px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8]">
             <span>All-India Geocoder</span>
@@ -1079,7 +1093,7 @@ export default function Dashboard() {
               {t('close')}
             </button>
           </div>
-          {searchResults.map((place) => (
+          {displayedSearchResults.map((place) => (
             <button
               key={`${place.name}-${place.lat}-${place.lon}`}
               type="button"

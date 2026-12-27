@@ -528,7 +528,7 @@ async def crop_doctor(request: Request) -> CropDoctorResponse:
                     continue
                 if len(data) > MAX_IMAGE_BYTES:
                     raise HTTPException(
-                        status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                        status_code=status.HTTP_413_CONTENT_TOO_LARGE,
                         detail="Each uploaded image must be 5 MB or smaller.",
                     )
                 await asyncio.to_thread(validate_image_magic_bytes, data, mime)
@@ -1144,7 +1144,7 @@ async def list_user_chats(current_user: Dict[str, Any] = Depends(get_current_use
                     SELECT id, role, content, thumbnails_json, meta_json, created_at
                     FROM chat_messages
                     WHERE session_id = ?
-                    ORDER BY created_at ASC, rowid ASC
+                    ORDER BY created_at ASC, id ASC
                     """,
                     (s["id"],),
                 ).fetchall()

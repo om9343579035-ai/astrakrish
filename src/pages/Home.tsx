@@ -43,10 +43,7 @@ export default function Home() {
 
   useEffect(() => {
     const trimmed = searchQuery.trim();
-    if (!showDropdown || trimmed.length < 2) {
-      if (!trimmed) setResults(POPULAR_INDIA_LOCATIONS);
-      return;
-    }
+    if (!showDropdown || trimmed.length < 2) return;
 
     if (debounceRef.current !== null) window.clearTimeout(debounceRef.current);
     debounceRef.current = window.setTimeout(() => {
@@ -62,6 +59,9 @@ export default function Home() {
       if (debounceRef.current !== null) window.clearTimeout(debounceRef.current);
     };
   }, [searchQuery, showDropdown]);
+
+  const displayedResults =
+    searchQuery.trim().length < 2 ? POPULAR_INDIA_LOCATIONS : results;
 
   const handleChoosePlace = (place: GeocodedPlace) => {
     setShowDropdown(false);
@@ -168,7 +168,7 @@ export default function Home() {
               </button>
             </form>
 
-            {showDropdown && results.length > 0 && (
+            {showDropdown && displayedResults.length > 0 && (
               <div className="absolute left-0 right-0 top-full z-[900] mt-2 max-h-72 overflow-y-auto rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-2 shadow-xl dark:border-[#1E293B] dark:bg-[#111827]">
                 <div className="flex items-center justify-between px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8]">
                   <span>India Geocoder</span>
@@ -180,7 +180,7 @@ export default function Home() {
                     {t('close')}
                   </button>
                 </div>
-                {results.map((place) => (
+                {displayedResults.map((place) => (
                   <button
                     key={`${place.name}-${place.lat}-${place.lon}`}
                     type="button"

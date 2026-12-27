@@ -477,17 +477,17 @@ export default function Doctor() {
   const { language: langCode, meta: langMeta, setLanguage: setGlobalLanguage, t } = useLanguage();
   const [searchParams] = useSearchParams();
 
-  const [sessions, setSessions] = useState<ChatSession[]>(() =>
-    loadSavedSessions(location.name, location.state)
-  );
-  const [activeSessionId, setActiveSessionId] = useState<string>(() => {
-    const initial = loadSavedSessions(location.name, location.state);
-    return initial[0].id;
+  const [initialStore] = useState<{ sessions: ChatSession[]; activeId: string }>(() => {
+    const loaded = loadSavedSessions(location.name, location.state);
+    return { sessions: loaded, activeId: loaded[0].id };
   });
+  const [sessions, setSessions] = useState<ChatSession[]>(initialStore.sessions);
+  const [activeSessionId, setActiveSessionId] = useState<string>(initialStore.activeId);
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(true);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState<boolean>(false);
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
   const [promptsExpanded, setPromptsExpanded] = useState<boolean>(true);
+  const [promptsTouchedFor, setPromptsTouchedFor] = useState<string | null>(null);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -510,7 +510,18 @@ export default function Doctor() {
   });
   const [checkingHealth, setCheckingHealth] = useState(true);
 
-  const [input, setInput] = useState('');
+  const [input, setInput] = useState(() => {
+    const crop = searchParams.get('crop');
+    if (!crop) return '';
+    const locParam = searchParams.get('loc') || location.name;
+    if (langCode === 'hi') {
+      return `${locParam} के पास ${crop} की फ़सल के लिए कीट रोकथाम, रोग चेतावनी और सिंचाई सलाह दें।`;
+    }
+    if (langCode === 'hinglish') {
+      return `${locParam} ke paas ${crop} fasal ke liye keet roktham, rog chetavni aur sinchai salah dein.`;
+    }
+    return `Give pest prevention, disease warning, and irrigation advice for ${crop} near ${locParam}.`;
+  });
   const [sending, setSending] = useState(false);
   const [extractingVideo, setExtractingVideo] = useState(false);
   const [mediaFrames, setMediaFrames] = useState<ExtractedFrame[]>([]);
@@ -535,6 +546,22 @@ export default function Doctor() {
 
   const messages = activeSession?.messages ?? [];
 
+  const mediaFramesRef = useRef<ExtractedFrame[]>([]);
+  useEffect(() => {
+    mediaFramesRef.current = mediaFrames;
+  }, [mediaFrames]);
+
+  const replaceMediaFrames = useCallback((nextFrames: ExtractedFrame[]) => {
+    setMediaFrames((prev) => {
+      prev.forEach((f) => {
+        if (f.previewUrl.startsWith('blob:')) {
+          URL.revokeObjectURL(f.previewUrl);
+        }
+      });
+      return nextFrames;
+    });
+  }, []);
+
   const selectedLangOption =
     LANGUAGE_OPTIONS.find((item) => item.code === language) ?? LANGUAGE_OPTIONS[0];
 
@@ -543,7 +570,7 @@ export default function Doctor() {
     persistSessionsSafe(sessions);
   }, [sessions]);
 
-  // Sync saved chat sessions from SQLite when logged in
+  // Sync saved chat sessions from SQLite/PostgreSQL when logged in (merge without overwriting unsynced local chats)
   useEffect(() => {
     if (!isAuthenticated || !token) return;
     let cancelled = false;
@@ -566,8 +593,29 @@ export default function Doctor() {
             createdAt: m.created_at || rs.updated_at || new Date().toISOString(),
           })),
         }));
-        setSessions(mapped);
-        setActiveSessionId(mapped[0].id);
+        setSessions((prev) => {
+          const byId = new Map<string, ChatSession>();
+          for (const remote of mapped) {
+            byId.set(remote.id, remote);
+          }
+          for (const local of prev) {
+            const hasUserContent = local.messages.some((m) => m.sender === 'user');
+            if (!hasUserContent) continue;
+            const existing = byId.get(local.id);
+            if (!existing || new Date(local.updatedAt).getTime() > new Date(existing.updatedAt).getTime()) {
+              byId.set(local.id, local);
+            }
+          }
+          const merged = Array.from(byId.values()).sort(
+            (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
+          );
+          if (merged.length > 0) {
+            setActiveSessionId((curr) =>
+              merged.some((s) => s.id === curr) ? curr : merged[0].id
+            );
+          }
+          return merged;
+        });
       })
       .catch(() => {
         // Keep localStorage sessions cleanly if offline
@@ -577,19 +625,12 @@ export default function Doctor() {
     };
   }, [isAuthenticated, token]);
 
-  // Keep activeSessionId valid
-  useEffect(() => {
-    if (!sessions.some((s) => s.id === activeSessionId) && sessions.length > 0) {
-      setActiveSessionId(sessions[0].id);
-    }
-  }, [sessions, activeSessionId]);
-
   // Auto-scroll to latest message
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages.length, sending]);
 
-  // Stop active audio / speech and revoke cached audio blob URLs on unmount
+  // Stop active audio / speech and revoke cached audio + media blob URLs on unmount
   useEffect(() => {
     const cache = audioCacheRef.current;
     return () => {
@@ -601,27 +642,24 @@ export default function Doctor() {
       if ('speechSynthesis' in window) window.speechSynthesis.cancel();
       cache.forEach((url) => URL.revokeObjectURL(url));
       cache.clear();
+      mediaFramesRef.current.forEach((f) => {
+        if (f.previewUrl.startsWith('blob:')) URL.revokeObjectURL(f.previewUrl);
+      });
     };
   }, []);
 
   // Check FastAPI backend health on mount
   useEffect(() => {
+    let cancelled = false;
     void checkBackendHealth().then((status) => {
+      if (cancelled) return;
       setBackendStatus(status);
       setCheckingHealth(false);
     });
+    return () => {
+      cancelled = true;
+    };
   }, []);
-
-  // Pre-fill prompt when arriving from Crop Planner ("Ask Crop Doctor about <crop>")
-  useEffect(() => {
-    const crop = searchParams.get('crop');
-    const locParam = searchParams.get('loc') || location.name;
-    if (crop) {
-      setInput(
-        `Give pest prevention, disease warning, and irrigation advice for ${crop} near ${locParam}.`
-      );
-    }
-  }, [searchParams, location.name]);
 
   const stopSpeaking = useCallback(() => {
     speechTokenRef.current += 1;
@@ -761,14 +799,14 @@ export default function Doctor() {
     setSessions((prev) => [fresh, ...prev]);
     setActiveSessionId(fresh.id);
     setInput('');
-    setMediaFrames([]);
+    replaceMediaFrames([]);
     setMobileDrawerOpen(false);
   };
 
   const handleSelectSession = (id: string) => {
     stopSpeaking();
     setActiveSessionId(id);
-    setMediaFrames([]);
+    replaceMediaFrames([]);
     setMobileDrawerOpen(false);
   };
 
@@ -809,7 +847,7 @@ export default function Doctor() {
     if (!file) return;
     try {
       const { blob, previewUrl } = await compressImageForUpload(file, 1024, 0.7);
-      setMediaFrames([
+      replaceMediaFrames([
         {
           id: `photo-${Date.now()}`,
           blob,
@@ -819,7 +857,7 @@ export default function Doctor() {
       ]);
     } catch {
       const previewUrl = URL.createObjectURL(file);
-      setMediaFrames([
+      replaceMediaFrames([
         {
           id: `photo-${Date.now()}`,
           blob: file,
@@ -838,7 +876,7 @@ export default function Doctor() {
     setExtractingVideo(true);
     try {
       const frames = await extractVideoFrames(file, 3);
-      setMediaFrames(frames);
+      replaceMediaFrames(frames);
     } catch {
       alert(
         'Could not extract frames from this video. Please try a short MP4/WebM clip or upload a photo.'
@@ -850,7 +888,7 @@ export default function Doctor() {
   };
 
   const clearMedia = () => {
-    setMediaFrames([]);
+    replaceMediaFrames([]);
   };
 
   const sendQuery = useCallback(
@@ -910,7 +948,7 @@ export default function Doctor() {
 
       if (customText === undefined) {
         setInput('');
-        setMediaFrames([]);
+        replaceMediaFrames([]);
       }
       setSending(true);
 
@@ -987,6 +1025,7 @@ export default function Doctor() {
       speakMessage,
       isAuthenticated,
       token,
+      replaceMediaFrames,
     ]
   );
 
@@ -1048,10 +1087,8 @@ export default function Doctor() {
     mode === 'scientist'
       ? [t('sciChip1'), t('sciChip2'), t('sciChip3'), t('sciChip4')]
       : [t('farmerChip1'), t('farmerChip2'), t('farmerChip3'), t('farmerChip4')];
-
-  useEffect(() => {
-    setPromptsExpanded(!hasUserMessages);
-  }, [activeSessionId, hasUserMessages]);
+  const effectivePromptsExpanded =
+    promptsTouchedFor === activeSessionId ? promptsExpanded : !hasUserMessages;
 
   const renderSidebarContent = () => (
     <div className="flex h-full flex-col">
@@ -1150,9 +1187,9 @@ export default function Doctor() {
           </aside>
         )}
 
-        {/* Mobile Drawer */}
+        {/* Mobile Drawer (z-[1600] stays above Full Screen z-[1500]) */}
         {mobileDrawerOpen && (
-          <div className="fixed inset-0 z-[1200] flex lg:hidden">
+          <div className="fixed inset-0 z-[1600] flex lg:hidden">
             <div
               className="fixed inset-0 bg-slate-900/30 backdrop-blur-[1px]"
               onClick={() => setMobileDrawerOpen(false)}
@@ -1214,7 +1251,7 @@ export default function Doctor() {
                   </h1>
                   {checkingHealth ? (
                     <span className="inline-flex items-center gap-1 rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-0.5 text-[11px] font-semibold text-[#475569] dark:border-[#1E293B] dark:bg-[#0B1120] dark:text-[#CBD5E1]">
-                      <Loader2 className="h-3 w-3 animate-spin" /> Checking…
+                      <Loader2 className="h-3 w-3 animate-spin" /> Waking up server…
                     </span>
                   ) : isLiveGemini ? (
                     <span className="inline-flex items-center gap-1 rounded-full border border-[#15803D]/30 bg-[#F0FDF4] px-2.5 py-0.5 text-[11px] font-bold text-[#15803D] dark:border-[#22C55E]/40 dark:bg-[#052E16]/60 dark:text-[#86EFAC]">
@@ -1524,10 +1561,13 @@ export default function Doctor() {
                 {hasUserMessages && (
                   <button
                     type="button"
-                    onClick={() => setPromptsExpanded((v) => !v)}
+                    onClick={() => {
+                      setPromptsTouchedFor(activeSessionId);
+                      setPromptsExpanded(!effectivePromptsExpanded);
+                    }}
                     className="inline-flex items-center gap-1 text-[10px] font-bold text-[#0F2A4A] hover:underline dark:text-[#38BDF8]"
                   >
-                    {promptsExpanded ? (
+                    {effectivePromptsExpanded ? (
                       <>
                         {t('hideBtn')} <ChevronDown className="h-3 w-3" />
                       </>
@@ -1539,7 +1579,7 @@ export default function Doctor() {
                   </button>
                 )}
               </div>
-              {promptsExpanded && (
+              {effectivePromptsExpanded && (
                 <div className="mt-1.5 flex flex-wrap gap-1.5 pb-1">
                   {quickPrompts.map((q) => (
                     <button

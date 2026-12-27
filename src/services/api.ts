@@ -98,11 +98,28 @@ async function apiFetch<T>(
   if (token) {
     headers.set('Authorization', `Bearer ${token}`);
   }
-  const res = await fetch(`${API_BASE_URL}${path}`, { ...options, headers });
-  if (!res.ok) {
-    throw new Error(await parseError(res));
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), 60000);
+  try {
+    const res = await fetch(`${API_BASE_URL}${path}`, {
+      ...options,
+      headers,
+      signal: options.signal ?? controller.signal,
+    });
+    if (!res.ok) {
+      throw new Error(await parseError(res));
+    }
+    return (await res.json()) as T;
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'AbortError') {
+      throw new Error('Server is waking up (cold start timeout). Please retry in a few seconds.', {
+        cause: err,
+      });
+    }
+    throw err;
+  } finally {
+    window.clearTimeout(timer);
   }
-  return (await res.json()) as T;
 }
 
 export const authApi = {

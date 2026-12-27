@@ -59,7 +59,7 @@ export default function InstallAppBanner() {
   return (
     <div className="no-print fixed bottom-4 right-4 z-[1400] flex max-w-xs items-center gap-3 rounded-2xl border border-[#0F2A4A]/20 bg-[#FFFFFF] p-3.5 shadow-xl dark:border-[#38BDF8]/30 dark:bg-[#111827]">
       <img
-        src="/icons/icon-192.svg"
+        src="/icons/icon-192.png"
         alt="ASTRAKRISH"
         className="h-10 w-10 shrink-0 rounded-xl"
       />

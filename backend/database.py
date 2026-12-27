@@ -10,6 +10,8 @@ from __future__ import annotations
 
 import os
 import sqlite3
+import threading
+import time
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
@@ -86,13 +88,67 @@ class _PostgresConnectionAdapter:
         self._conn.close()
 
 
+_PG_POOL: Any = None
+_PG_POOL_LOCK = threading.Lock()
+
+
+def _get_pg_pool() -> Any:
+    """Lazily initialize a small singleton psycopg_pool.ConnectionPool for PostgreSQL if available."""
+    global _PG_POOL
+    if _PG_POOL is not None:
+        return _PG_POOL
+    with _PG_POOL_LOCK:
+        if _PG_POOL is not None:
+            return _PG_POOL
+        try:
+            from psycopg.rows import dict_row  # type: ignore[import-not-found]
+            from psycopg_pool import ConnectionPool  # type: ignore[import-not-found]
+
+            pool = ConnectionPool(
+                conninfo=DATABASE_URL,
+                min_size=1,
+                max_size=6,
+                timeout=15.0,
+                kwargs={"row_factory": dict_row, "connect_timeout": 15},
+                check=ConnectionPool.check_connection,
+            )
+            _PG_POOL = pool
+            return _PG_POOL
+        except ImportError:
+            return None
+
+
+def _is_transient_pg_error(exc: Exception) -> bool:
+    cls_name = type(exc).__name__.lower()
+    msg = str(exc).lower()
+    return (
+        "operationalerror" in cls_name
+        or "interfaceerror" in cls_name
+        or "connection is closed" in msg
+        or "ssl" in msg
+        or "server closed the connection" in msg
+        or "broken pipe" in msg
+    )
+
+
 def get_connection() -> Any:
     if IS_POSTGRES:
         import psycopg  # type: ignore[import-not-found]
         from psycopg.rows import dict_row  # type: ignore[import-not-found]
 
-        raw_conn = psycopg.connect(DATABASE_URL, row_factory=dict_row, connect_timeout=10)
-        return _PostgresConnectionAdapter(raw_conn)
+        last_exc: Exception | None = None
+        for attempt in range(2):
+            try:
+                raw_conn = psycopg.connect(DATABASE_URL, row_factory=dict_row, connect_timeout=15)
+                return _PostgresConnectionAdapter(raw_conn)
+            except Exception as exc:
+                last_exc = exc
+                if attempt == 0 and _is_transient_pg_error(exc):
+                    time.sleep(0.4)
+                    continue
+                raise
+        if last_exc is not None:
+            raise last_exc
 
     conn = sqlite3.connect(str(DB_PATH), timeout=15.0, check_same_thread=False)
     conn.row_factory = sqlite3.Row
@@ -104,6 +160,19 @@ def get_connection() -> Any:
 
 @contextmanager
 def get_db() -> Generator[Any, None, None]:
+    if IS_POSTGRES:
+        pool = _get_pg_pool()
+        if pool is not None:
+            with pool.connection() as raw_conn:
+                adapter = _PostgresConnectionAdapter(raw_conn)
+                try:
+                    yield adapter
+                    adapter.commit()
+                except Exception:
+                    adapter.rollback()
+                    raise
+                return
+
     conn = get_connection()
     try:
         yield conn

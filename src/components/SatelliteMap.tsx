@@ -24,6 +24,8 @@ export interface PinOverlayMetrics {
   sarVhDb: number;
 }
 
+import { computeGeodesicAreaM2 } from '../utils/geo';
+
 interface SatelliteMapProps {
   fields: PilotField[];
   selectedFieldId: string | null;
@@ -40,25 +42,6 @@ interface SatelliteMapProps {
   drawMode?: boolean;
   drawPoints?: [number, number][];
   onAddDrawPoint?: (lat: number, lon: number) => void;
-}
-
-/**
- * Exact spherical geodesic polygon area (shoelace formula on Earth sphere, R = 6378137 m).
- * Returns area in square meters.
- */
-export function computeGeodesicAreaM2(points: [number, number][]): number {
-  if (points.length < 3) return 0;
-  const rad = Math.PI / 180;
-  const R = 6378137;
-  let total = 0;
-  for (let i = 0; i < points.length; i++) {
-    const [lat1, lon1] = points[i];
-    const [lat2, lon2] = points[(i + 1) % points.length];
-    total +=
-      (lon2 * rad - lon1 * rad) *
-      (2 + Math.sin(lat1 * rad) + Math.sin(lat2 * rad));
-  }
-  return Math.abs((total * R * R) / 2);
 }
 
 const LAYER_LEGENDS: Record<
@@ -211,10 +194,12 @@ export default function SatelliteMap({
   const cursorHudRef = useRef<HTMLSpanElement | null>(null);
   const [bhuvanFallbackActive, setBhuvanFallbackActive] = useState(false);
 
-  onMapClickRef.current = onMapClick;
-  onSelectFieldRef.current = onSelectField;
-  drawModeRef.current = drawMode;
-  onAddDrawPointRef.current = onAddDrawPoint;
+  useEffect(() => {
+    onMapClickRef.current = onMapClick;
+    onSelectFieldRef.current = onSelectField;
+    drawModeRef.current = drawMode;
+    onAddDrawPointRef.current = onAddDrawPoint;
+  }, [onMapClick, onSelectField, drawMode, onAddDrawPoint]);
 
   // Initialize Leaflet map once + ResizeObserver for smooth mode/frame switches
   useEffect(() => {

@@ -18,12 +18,15 @@ const PRACTICE_FACTORS = {
 // Indicative voluntary Indian green/carbon credit price (₹ per tonne CO2e)
 const INDICATIVE_RATE_INR_PER_TCO2 = 1200;
 
+const MAX_CARBON_AREA = 10000;
+
 export default function CarbonCreditEstimator({
   compact = false,
   defaultAreaAcres = 2.5,
 }: CarbonCreditEstimatorProps) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [area, setArea] = useState<string>(String(defaultAreaAcres));
+  const [manualAreaEdited, setManualAreaEdited] = useState(false);
   const [unit, setUnit] = useState<'acres' | 'hectares'>('acres');
   const [practices, setPractices] = useState({
     noTill: true,
@@ -32,9 +35,26 @@ export default function CarbonCreditEstimator({
     organic: false,
   });
 
+  const activeAreaStr = manualAreaEdited ? area : String(defaultAreaAcres);
+  const parsedRaw = Number(activeAreaStr);
+  const areaError =
+    activeAreaStr.trim() === '' || !Number.isFinite(parsedRaw)
+      ? language === 'hi'
+        ? 'सही क्षेत्रफल दर्ज करें।'
+        : 'Enter a valid area.'
+      : parsedRaw < 0
+        ? language === 'hi'
+          ? 'क्षेत्रफल ऋणात्मक नहीं हो सकता।'
+          : 'Area cannot be negative.'
+        : parsedRaw > MAX_CARBON_AREA
+          ? language === 'hi'
+            ? `अधिकतम ${MAX_CARBON_AREA.toLocaleString('en-IN')} अनुमत है।`
+            : `Max ${MAX_CARBON_AREA.toLocaleString('en-IN')} allowed.`
+          : null;
+
   const estimate = useMemo(() => {
-    const raw = Math.max(0.1, Number(area) || 1);
-    const ha = unit === 'hectares' ? raw : raw * 0.404686;
+    const safeRaw = areaError ? 0 : Math.min(MAX_CARBON_AREA, Math.max(0, parsedRaw));
+    const ha = unit === 'hectares' ? safeRaw : safeRaw * 0.404686;
     const perHa =
       (practices.noTill ? PRACTICE_FACTORS.noTill : 0) +
       (practices.drip ? PRACTICE_FACTORS.drip : 0) +
@@ -48,7 +68,7 @@ export default function CarbonCreditEstimator({
       annualInr,
       activeCount: Object.values(practices).filter(Boolean).length,
     };
-  }, [area, unit, practices]);
+  }, [areaError, parsedRaw, unit, practices]);
 
   const toggle = (key: keyof typeof practices) => {
     setPractices((prev) => ({ ...prev, [key]: !prev[key] }));
@@ -107,16 +127,25 @@ export default function CarbonCreditEstimator({
               </span>
               <input
                 type="number"
-                min="0.1"
+                min="0"
+                max={MAX_CARBON_AREA}
                 step="0.1"
-                value={area}
-                onChange={(e) => setArea(e.target.value)}
+                value={activeAreaStr}
+                onChange={(e) => {
+                  setManualAreaEdited(true);
+                  setArea(e.target.value);
+                }}
                 className="w-full rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] px-3 py-2.5 text-sm font-bold text-[#0F172A] focus:border-[#15803D] focus:outline-none dark:border-[#334155] dark:bg-[#0B1120] dark:text-[#F1F5F9]"
               />
+              {areaError && (
+                <span className="mt-1 block text-[10px] font-semibold text-[#DC2626] dark:text-[#F87171]">
+                  {areaError}
+                </span>
+              )}
             </label>
             <label className="block">
               <span className="mb-1 block font-bold text-[#0F172A] dark:text-[#E2E8F0]">
-                Unit
+                {language === 'hi' ? 'इकाई' : language === 'hinglish' ? 'Ikai (Unit)' : 'Unit'}
               </span>
               <select
                 value={unit}

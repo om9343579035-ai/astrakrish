@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import {
   ShieldCheck,
   Building2,
@@ -141,6 +141,17 @@ export default function Schemes() {
   const [policyRef, setPolicyRef] = useState('');
   const [notes, setNotes] = useState('');
   const [photos, setPhotos] = useState<string[]>([]);
+  const photosRef = useRef<string[]>([]);
+  useEffect(() => {
+    photosRef.current = photos;
+  }, [photos]);
+  useEffect(() => {
+    return () => {
+      photosRef.current.forEach((url) => {
+        if (url.startsWith('blob:')) URL.revokeObjectURL(url);
+      });
+    };
+  }, []);
   const [checkedDocs, setCheckedDocs] = useState<Record<string, boolean>>({});
   const photoInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -152,35 +163,76 @@ export default function Schemes() {
   // MSP & Profit Estimator state
   const [profitAcres, setProfitAcres] = useState('2');
 
-  const loadWeather = async () => {
+  const loadWeather = useCallback(async () => {
     setLoadingWeather(true);
-    const data = await fetch8DayWaterBalance(location.lat, location.lon, 1.0, location.smi ?? 50);
-    setWeather(data);
-    setLoadingWeather(false);
-  };
+    try {
+      const data = await fetch8DayWaterBalance(location.lat, location.lon, 1.0, location.smi ?? 50);
+      setWeather(data);
+    } finally {
+      setLoadingWeather(false);
+    }
+  }, [location.lat, location.lon, location.smi]);
 
   useEffect(() => {
-    void loadWeather();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [location.lat, location.lon]);
+    let cancelled = false;
+    void fetch8DayWaterBalance(location.lat, location.lon, 1.0, location.smi ?? 50).then(
+      (data) => {
+        if (!cancelled) setWeather(data);
+      }
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [location.lat, location.lon, location.smi]);
 
   const handlePhotoAdd = (e: ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files ?? []).slice(0, 4);
     const nextUrls = files.map((file) => URL.createObjectURL(file));
-    setPhotos((prev) => [...prev, ...nextUrls].slice(0, 4));
+    setPhotos((prev) => {
+      const combined = [...prev, ...nextUrls];
+      const overflow = combined.slice(4);
+      overflow.forEach((url) => {
+        if (url.startsWith('blob:')) URL.revokeObjectURL(url);
+      });
+      return combined.slice(0, 4);
+    });
     e.target.value = '';
+  };
+
+  const handlePhotoRemove = (index: number) => {
+    setPhotos((prev) => {
+      const target = prev[index];
+      if (target && target.startsWith('blob:')) URL.revokeObjectURL(target);
+      return prev.filter((_, idx) => idx !== index);
+    });
   };
 
   const toggleDoc = (id: string) => {
     setCheckedDocs((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
+  // Explicit numeric validation (0 is respected, negative blocked, huge numbers capped at 10,000)
+  const MAX_AREA_INPUT = 10000;
+  const parsedCalcRaw = Number(calcArea);
+  const calcAreaError =
+    calcArea.trim() === '' || !Number.isFinite(parsedCalcRaw)
+      ? 'Enter a valid farm area.'
+      : parsedCalcRaw < 0
+        ? 'Area cannot be negative.'
+        : parsedCalcRaw > MAX_AREA_INPUT
+          ? `Maximum supported area is ${MAX_AREA_INPUT.toLocaleString('en-IN')}.`
+          : null;
+  const safeCalcArea = calcAreaError ? 0 : Math.min(MAX_AREA_INPUT, Math.max(0, parsedCalcRaw));
+
   // Convert entered area to hectares (1 acre = 0.404686 ha, 1 standard bigha ≈ 0.25 ha)
   const calcResult = useMemo(() => {
     const spec = CALC_CROPS.find((c) => c.id === calcCropId) ?? CALC_CROPS[0];
-    const num = Math.max(0.1, Number(calcArea) || 1);
     const ha =
-      calcUnit === 'Hectares' ? num : calcUnit === 'Acres' ? num * 0.404686 : num * 0.25;
+      calcUnit === 'Hectares'
+        ? safeCalcArea
+        : calcUnit === 'Acres'
+          ? safeCalcArea * 0.404686
+          : safeCalcArea * 0.25;
 
     const seedKg = spec.seedKgPerHa * ha;
     const ureaKg = spec.ureaKgPerHa * ha;
@@ -191,11 +243,14 @@ export default function Schemes() {
     const dapBags = dapKg / 50;
     const mopBags = mopKg / 50;
 
-    const estCost = Math.round(
-      Math.ceil(ureaBags) * UREA_BAG_PRICE +
-        Math.ceil(dapBags) * DAP_BAG_PRICE +
-        Math.ceil(mopBags) * MOP_BAG_PRICE
-    );
+    const estCost =
+      safeCalcArea === 0
+        ? 0
+        : Math.round(
+            Math.ceil(ureaBags) * UREA_BAG_PRICE +
+              Math.ceil(dapBags) * DAP_BAG_PRICE +
+              Math.ceil(mopBags) * MOP_BAG_PRICE
+          );
 
     return {
       spec,
@@ -209,7 +264,7 @@ export default function Schemes() {
       mopBags: mopBags.toFixed(1),
       estCost,
     };
-  }, [calcCropId, calcArea, calcUnit]);
+  }, [calcCropId, safeCalcArea, calcUnit]);
 
   // Live Spray Safety Indicator from Open-Meteo wind speed & 48h rain probability
   const spraySafety = useMemo(() => {
@@ -242,11 +297,24 @@ export default function Schemes() {
     };
   }, [weather, t]);
 
-  const profitAcresNum = Math.max(0.5, Number(profitAcres) || 1);
-  const reportTimestamp = new Date().toLocaleString('en-IN', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  });
+  const parsedProfitRaw = Number(profitAcres);
+  const profitAreaError =
+    profitAcres.trim() === '' || !Number.isFinite(parsedProfitRaw)
+      ? 'Enter a valid area.'
+      : parsedProfitRaw < 0
+        ? 'Area cannot be negative.'
+        : parsedProfitRaw > MAX_AREA_INPUT
+          ? `Max ${MAX_AREA_INPUT.toLocaleString('en-IN')} acres.`
+          : null;
+  const profitAcresNum = profitAreaError ? 0 : Math.min(MAX_AREA_INPUT, Math.max(0, parsedProfitRaw));
+  const reportTimestamp = useMemo(
+    () =>
+      new Date().toLocaleString('en-IN', {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+      }),
+    []
+  );
 
   if (isScientist) {
     return (
@@ -307,7 +375,7 @@ export default function Schemes() {
           </a>
         </div>
 
-        {/* 4 Tabs */}
+        {/* 5 Tabs */}
         <div className="mt-5 flex flex-wrap gap-2 border-t border-[#E2E8F0] pt-4 dark:border-[#1E293B]">
           {(
             [
@@ -472,7 +540,7 @@ export default function Schemes() {
                           />
                           <button
                             type="button"
-                            onClick={() => setPhotos((p) => p.filter((_, idx) => idx !== i))}
+                            onClick={() => handlePhotoRemove(i)}
                             className="absolute -right-1.5 -top-1.5 rounded-full bg-[#DC2626] p-0.5 text-white"
                           >
                             <X className="h-3 w-3" />
@@ -809,12 +877,18 @@ export default function Schemes() {
                 </span>
                 <input
                   type="number"
-                  min="0.1"
+                  min="0"
+                  max={MAX_AREA_INPUT}
                   step="0.1"
                   value={calcArea}
                   onChange={(e) => setCalcArea(e.target.value)}
                   className="w-full rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] px-3 py-2.5 text-sm font-semibold text-[#0F172A] dark:border-[#334155] dark:bg-[#0B1120] dark:text-[#F1F5F9]"
                 />
+                {calcAreaError && (
+                  <span className="mt-1 block text-[10px] font-semibold text-[#DC2626] dark:text-[#F87171]">
+                    {calcAreaError}
+                  </span>
+                )}
               </label>
 
               <label className="block">
@@ -903,12 +977,18 @@ export default function Schemes() {
               </span>
               <input
                 type="number"
-                min="0.5"
+                min="0"
+                max={MAX_AREA_INPUT}
                 step="0.5"
                 value={profitAcres}
                 onChange={(e) => setProfitAcres(e.target.value)}
                 className="w-32 rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] px-3 py-2 text-sm font-bold text-[#0F172A] dark:border-[#334155] dark:bg-[#0B1120] dark:text-[#F1F5F9]"
               />
+              {profitAreaError && (
+                <span className="mt-1 block text-[10px] font-semibold text-[#DC2626] dark:text-[#F87171]">
+                  {profitAreaError}
+                </span>
+              )}
             </label>
           </div>
 

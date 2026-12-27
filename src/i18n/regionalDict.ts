@@ -61,6 +61,17 @@ export const MR_DICT: TranslationDict = {
   spraySafeTitle: 'फवारणी सुरक्षित',
   sprayCautionTitle: 'काळजीपूर्वक फवारणी करा',
   sprayAvoidTitle: 'फवारणी टाळा',
+  tabPmfby: 'PMFBY विमा दावा',
+  tabPortals: 'सरकारी पोर्टल व e-NAM',
+  tabCalc: 'फवारणी व खत गणक',
+  tabMsp: 'MSP व नफा अंदाज',
+  tabCarbon: 'कार्बन क्रेडिट उत्पन्न',
+  fertCalcTitle: 'खत व बियाणे मात्रा गणक',
+  mspTitle: 'MSP व नफा अंदाज',
+  carbonTitle: 'शेत कार्बन क्रेडिट व हरित उत्पन्न गणक',
+  carbonCompactTitle: 'कार्बन क्रेडिट अंदाज',
+  installAppTitle: 'ASTRAKRISH अ‍ॅप इंस्टॉल करा',
+  installAppBtn: 'इंस्टॉल',
 };
 
 export const PA_DICT: TranslationDict = {
@@ -117,6 +128,17 @@ export const PA_DICT: TranslationDict = {
   spraySafeTitle: 'ਸਪਰੇਅ ਸੁਰੱਖਿਅਤ ਹੈ',
   sprayCautionTitle: 'ਸਾਵਧਾਨੀ ਨਾਲ ਸਪਰੇਅ ਕਰੋ',
   sprayAvoidTitle: 'ਸਪਰੇਅ ਨਾ ਕਰੋ',
+  tabPmfby: 'PMFBY ਬੀਮਾ ਦਾਅਵਾ',
+  tabPortals: 'ਸਰਕਾਰੀ ਪੋਰਟਲ ਤੇ e-NAM',
+  tabCalc: 'ਸਪਰੇਅ ਤੇ ਖਾਦ ਕੈਲਕੁਲੇਟਰ',
+  tabMsp: 'MSP ਤੇ ਮੁਨਾਫਾ ਅੰਦਾਜ਼ਾ',
+  tabCarbon: 'ਕਾਰਬਨ ਕ੍ਰੈਡਿਟ ਆਮਦਨ',
+  fertCalcTitle: 'ਖਾਦ ਤੇ ਬੀਜ ਮਾਤਰਾ ਕੈਲਕੁਲੇਟਰ',
+  mspTitle: 'MSP ਤੇ ਮੁਨਾਫਾ ਅੰਦਾਜ਼ਾ',
+  carbonTitle: 'ਖੇਤ ਕਾਰਬਨ ਕ੍ਰੈਡਿਟ ਤੇ ਹਰੀ ਆਮਦਨ',
+  carbonCompactTitle: 'ਕਾਰਬਨ ਕ੍ਰੈਡਿਟ ਅੰਦਾਜ਼ਾ',
+  installAppTitle: 'ASTRAKRISH ਐਪ ਇੰਸਟਾਲ ਕਰੋ',
+  installAppBtn: 'ਇੰਸਟਾਲ',
 };
 
 export const TA_DICT: TranslationDict = {
@@ -173,6 +195,17 @@ export const TA_DICT: TranslationDict = {
   spraySafeTitle: 'தெளிப்பு பாதுகாப்பானது',
   sprayCautionTitle: 'கவனத்துடன் தெளிக்கவும்',
   sprayAvoidTitle: 'தெளிப்பை தவிர்க்கவும்',
+  tabPmfby: 'PMFBY காப்பீட்டு கோரிக்கை',
+  tabPortals: 'அரசு இணையதளங்கள் & e-NAM',
+  tabCalc: 'தெளிப்பு & உரக் கணக்கீடு',
+  tabMsp: 'MSP & லாப மதிப்பீடு',
+  tabCarbon: 'கார்பன் கிரெடிட் வருமானம்',
+  fertCalcTitle: 'உரம் & விதை அளவு கணக்கீடு',
+  mspTitle: 'MSP & லாப மதிப்பீடு',
+  carbonTitle: 'பண்ணை கார்பன் கிரெடிட் மதிப்பீடு',
+  carbonCompactTitle: 'கார்பன் கிரெடிட்',
+  installAppTitle: 'ASTRAKRISH செயலியை நிறுவவும்',
+  installAppBtn: 'நிறுவு',
 };
 
 export const TE_DICT: TranslationDict = {
@@ -229,6 +262,17 @@ export const TE_DICT: TranslationDict = {
   spraySafeTitle: 'స్ప్రే సురక్షితం',
   sprayCautionTitle: 'జాగ్రత్తగా స్ప్రే చేయండి',
   sprayAvoidTitle: 'స్ప్రే చేయవద్దు',
+  tabPmfby: 'PMFBY బీమా క్లెయిమ్',
+  tabPortals: 'ప్రభుత్వ పోర్టల్స్ & e-NAM',
+  tabCalc: 'స్ప్రే & ఎరువుల కాలిక్యులేటర్',
+  tabMsp: 'MSP & లాభ అంచనా',
+  tabCarbon: 'కార్బన్ క్రెడిట్ ఆదాయం',
+  fertCalcTitle: 'ఎరువు & విత్తన మోతాదు కాలిక్యులేటర్',
+  mspTitle: 'MSP & లాభ అంచనా',
+  carbonTitle: 'పంట కార్బన్ క్రెడిట్ అంచనా',
+  carbonCompactTitle: 'కార్బన్ క్రెడిట్',
+  installAppTitle: 'ASTRAKRISH యాప్ ఇన్‌స్టాల్ చేయండి',
+  installAppBtn: 'ఇన్‌స్టాల్',
 };
 
 export const BN_DICT: TranslationDict = {
@@ -285,6 +329,17 @@ export const BN_DICT: TranslationDict = {
   spraySafeTitle: 'স্প্রে নিরাপদ',
   sprayCautionTitle: 'সাবধানে স্প্রে করুন',
   sprayAvoidTitle: 'স্প্রে এড়িয়ে চলুন',
+  tabPmfby: 'PMFBY বিমা দাবি',
+  tabPortals: 'সরকারি পোর্টাল ও e-NAM',
+  tabCalc: 'স্প্রে ও সার ক্যালকুলেটর',
+  tabMsp: 'MSP ও লাভের হিসাব',
+  tabCarbon: 'কার্বন ক্রেডিট আয়',
+  fertCalcTitle: 'সার ও বীজ মাত্রা ক্যালকুলেটর',
+  mspTitle: 'MSP ও লাভের হিসাব',
+  carbonTitle: 'কার্বন ক্রেডিট ও সবুজ আয় অনুমান',
+  carbonCompactTitle: 'কার্বন ক্রেডিট',
+  installAppTitle: 'ASTRAKRISH অ্যাপ ইনস্টল করুন',
+  installAppBtn: 'ইনস্টল',
 };
 
 export const GU_DICT: TranslationDict = {
@@ -341,4 +396,15 @@ export const GU_DICT: TranslationDict = {
   spraySafeTitle: 'છંટકાવ સુરક્ષિત છે',
   sprayCautionTitle: 'સાવધાનીથી છંટકાવ કરો',
   sprayAvoidTitle: 'છંટકાવ ટાળો',
+  tabPmfby: 'PMFBY વીમા દાવો',
+  tabPortals: 'સરકારી પોર્ટલ અને e-NAM',
+  tabCalc: 'છંટકાવ અને ખાતર કેલ્ક્યુલેટર',
+  tabMsp: 'MSP અને નફાનો અંદાજ',
+  tabCarbon: 'કાર્બન ક્રેડિટ આવક',
+  fertCalcTitle: 'ખાતર અને બિયારણ માત્રા કેલ્ક્યુલેટર',
+  mspTitle: 'MSP અને નફાનો અંદાજ',
+  carbonTitle: 'ખેતર કાર્બન ક્રેડિટ અંદાજ',
+  carbonCompactTitle: 'કાર્બન ક્રેડિટ',
+  installAppTitle: 'ASTRAKRISH એપ ઇન્સ્ટોલ કરો',
+  installAppBtn: 'ઇન્સ્ટોલ',
 };

@@ -62,10 +62,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Verify existing JWT on app load via /api/auth/me
   useEffect(() => {
     const existing = getStoredToken();
-    if (!existing) {
-      setLoading(false);
-      return;
-    }
+    if (!existing) return;
 
     let cancelled = false;
     void authApi

@@ -95,33 +95,43 @@ export interface BackendHealthStatus {
 
 export interface CropDoctorApiResult {
   reply: string;
-  source: 'Live Gemini Multimodal API' | 'Local Demo Mode';
+  source: 'Live Gemini Multimodal API' | 'Local Demo Mode' | 'Backend Error';
   confidence: string;
   imagesAnalyzed: number;
   modelLabel: string;
+  isError?: boolean;
 }
 
 export async function checkBackendHealth(): Promise<BackendHealthStatus> {
-  try {
+  const tryFetch = async (timeoutMs: number): Promise<BackendHealthStatus | null> => {
     const controller = new AbortController();
-    const timer = window.setTimeout(() => controller.abort(), 3500);
-    const res = await fetch(`${API_BASE_URL}/api/health`, {
-      signal: controller.signal,
-    });
-    window.clearTimeout(timer);
-    if (!res.ok) return { reachable: false, geminiConfigured: false };
-    const data = (await res.json()) as {
-      gemini_configured?: boolean;
-      model?: string;
-    };
-    return {
-      reachable: true,
-      geminiConfigured: Boolean(data.gemini_configured),
-      model: data.model,
-    };
-  } catch {
-    return { reachable: false, geminiConfigured: false };
-  }
+    const timer = window.setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/health`, {
+        signal: controller.signal,
+      });
+      if (!res.ok) return { reachable: false, geminiConfigured: false };
+      const data = (await res.json()) as {
+        gemini_configured?: boolean;
+        model?: string;
+      };
+      return {
+        reachable: true,
+        geminiConfigured: Boolean(data.gemini_configured),
+        model: data.model,
+      };
+    } catch {
+      return null;
+    } finally {
+      window.clearTimeout(timer);
+    }
+  };
+
+  // Allow enough time for Render free-tier cold start (~12s first try, 1 quick retry)
+  const first = await tryFetch(12000);
+  if (first) return first;
+  const second = await tryFetch(20000);
+  return second ?? { reachable: false, geminiConfigured: false };
 }
 
 /**
@@ -344,27 +354,18 @@ export async function askCropDoctor(params: {
     formData.append('images', blob, `crop_frame_${idx + 1}.${ext}`);
   });
 
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), 65000);
+
+  let res: Response;
   try {
-    const res = await fetch(`${API_BASE_URL}/api/crop-doctor`, {
+    res = await fetch(`${API_BASE_URL}/api/crop-doctor`, {
       method: 'POST',
       body: formData,
+      signal: controller.signal,
     });
-    if (!res.ok) throw new Error(`Backend responded with ${res.status}`);
-    const data = (await res.json()) as {
-      reply: string;
-      source?: string;
-      confidence?: string;
-      images_analyzed?: number;
-      model?: string;
-    };
-    return {
-      reply: data.reply,
-      source: 'Live Gemini Multimodal API',
-      confidence: data.confidence || 'High',
-      imagesAnalyzed: data.images_analyzed ?? mediaBlobs.length,
-      modelLabel: data.model || 'gemini-2.5-flash',
-    };
   } catch {
+    // Only fall back to Local Demo Mode on genuine network/offline/timeout errors
     return {
       reply: buildLocalFallbackReply(message, language, mode, location, mediaBlobs.length),
       source: 'Local Demo Mode',
@@ -372,7 +373,43 @@ export async function askCropDoctor(params: {
       imagesAnalyzed: mediaBlobs.length,
       modelLabel: 'Offline Demo Fallback',
     };
+  } finally {
+    window.clearTimeout(timer);
   }
+
+  // Surface real HTTP 4xx / 5xx backend errors instead of silently masking them as Local Demo Mode
+  if (!res.ok) {
+    let detail = `Server returned HTTP ${res.status}`;
+    try {
+      const errJson = (await res.json()) as { detail?: string };
+      if (errJson?.detail) detail = errJson.detail;
+    } catch {
+      // Keep status fallback message
+    }
+    return {
+      reply: `⚠️ **Server Error (${res.status}):** ${detail}\n\nPlease try again in a moment, or check the uploaded image format/size.`,
+      source: 'Backend Error',
+      confidence: 'N/A',
+      imagesAnalyzed: 0,
+      modelLabel: `HTTP ${res.status}`,
+      isError: true,
+    };
+  }
+
+  const data = (await res.json()) as {
+    reply: string;
+    source?: string;
+    confidence?: string;
+    images_analyzed?: number;
+    model?: string;
+  };
+  return {
+    reply: data.reply,
+    source: 'Live Gemini Multimodal API',
+    confidence: data.confidence || 'High',
+    imagesAnalyzed: data.images_analyzed ?? mediaBlobs.length,
+    modelLabel: data.model || 'gemini-3.5-flash-lite',
+  };
 }
 
 /**
