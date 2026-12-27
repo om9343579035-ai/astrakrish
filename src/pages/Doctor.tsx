@@ -54,6 +54,7 @@ import {
   LANGUAGE_OPTIONS,
   askCropDoctor,
   checkBackendHealth,
+  compressImageForUpload,
   compressImageToThumbnail,
   extractVideoFrames,
   fetchTtsAudioUrl,
@@ -803,19 +804,32 @@ export default function Doctor() {
     setMobileDrawerOpen(false);
   };
 
-  const handlePhotoUpload = (e: ChangeEvent<HTMLInputElement>) => {
+  const handlePhotoUpload = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const previewUrl = URL.createObjectURL(file);
-    setMediaFrames([
-      {
-        id: `photo-${Date.now()}`,
-        blob: file,
-        previewUrl,
-        label: `Photo: ${file.name}`,
-      },
-    ]);
-    e.target.value = '';
+    try {
+      const { blob, previewUrl } = await compressImageForUpload(file, 1024, 0.7);
+      setMediaFrames([
+        {
+          id: `photo-${Date.now()}`,
+          blob,
+          previewUrl,
+          label: `Photo: ${file.name}`,
+        },
+      ]);
+    } catch {
+      const previewUrl = URL.createObjectURL(file);
+      setMediaFrames([
+        {
+          id: `photo-${Date.now()}`,
+          blob: file,
+          previewUrl,
+          label: `Photo: ${file.name}`,
+        },
+      ]);
+    } finally {
+      e.target.value = '';
+    }
   };
 
   const handleVideoUpload = async (e: ChangeEvent<HTMLInputElement>) => {
@@ -1543,7 +1557,7 @@ export default function Doctor() {
                 ref={photoInputRef}
                 type="file"
                 accept="image/*"
-                onChange={handlePhotoUpload}
+                onChange={(e) => void handlePhotoUpload(e)}
                 className="hidden"
               />
               <input

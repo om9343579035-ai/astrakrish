@@ -113,7 +113,7 @@ const PORTALS = [
   {
     name: 'ICAR KVK Locator',
     hindi: 'कृषि विज्ञान केंद्र (KVK)',
-    url: 'https://kvk.icar.gov.in',
+    url: 'https://icar.org.in/en/agricultural-extension-division/krishi-vigyan-kendra-kvk-farm-science-centre',
     action: 'Find Nearest KVK',
     steps: [
       'Select your State and District to get scientist contact details.',

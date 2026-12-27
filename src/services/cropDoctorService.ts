@@ -170,12 +170,12 @@ export async function extractVideoFrames(
       });
 
       ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-      const previewUrl = canvas.toDataURL('image/jpeg', 0.82);
+      const previewUrl = canvas.toDataURL('image/jpeg', 0.7);
       const blob = await new Promise<Blob>((resolve, reject) => {
         canvas.toBlob(
           (b) => (b ? resolve(b) : reject(new Error('Frame encoding failed.'))),
           'image/jpeg',
-          0.82
+          0.7
         );
       });
 
@@ -235,6 +235,55 @@ function buildLocalFallbackReply(
   };
 
   return templates[language];
+}
+
+/**
+ * Resizes and compresses an uploaded crop photo client-side using HTML5 <canvas>
+ * (max width 1024px, JPEG quality 0.7) so uploads stay well below server body limits (no 413).
+ */
+export async function compressImageForUpload(
+  file: Blob,
+  maxWidth = 1024,
+  quality = 0.7
+): Promise<{ blob: Blob; previewUrl: string }> {
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error('Image load failed'));
+      el.src = objectUrl;
+    });
+
+    const naturalW = img.naturalWidth || img.width || maxWidth;
+    const naturalH = img.naturalHeight || img.height || maxWidth;
+    const scale = naturalW > maxWidth ? maxWidth / naturalW : 1;
+    const width = Math.max(1, Math.round(naturalW * scale));
+    const height = Math.max(1, Math.round(naturalH * scale));
+
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Canvas 2D context unavailable');
+
+    // Fill white background so transparent PNGs encode cleanly as JPEG
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, width, height);
+    ctx.drawImage(img, 0, 0, width, height);
+
+    const blob = await new Promise<Blob>((resolve, reject) => {
+      canvas.toBlob(
+        (b) => (b ? resolve(b) : reject(new Error('Image compression failed'))),
+        'image/jpeg',
+        quality
+      );
+    });
+    const previewUrl = URL.createObjectURL(blob);
+    return { blob, previewUrl };
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
 }
 
 /**
