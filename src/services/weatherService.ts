@@ -5,6 +5,9 @@ export interface DailyWaterBalance {
   rainMm: number;
   deficitMm: number;
   rainProbPct: number;
+  tmaxC?: number;
+  tminC?: number;
+  shortwaveMjM2?: number;
 }
 
 export interface CurrentWeatherSnapshot {
@@ -60,6 +63,9 @@ interface OpenMeteoResponse {
     et0_fao_evapotranspiration?: number[];
     precipitation_sum?: number[];
     precipitation_probability_max?: number[];
+    temperature_2m_max?: number[];
+    temperature_2m_min?: number[];
+    shortwave_radiation_sum?: number[];
   };
 }
 
@@ -72,7 +78,7 @@ export async function fetch8DayWaterBalance(
   const url =
     `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}` +
     `&current=temperature_2m,relative_humidity_2m,wind_speed_10m,precipitation,weather_code` +
-    `&daily=et0_fao_evapotranspiration,precipitation_sum,precipitation_probability_max` +
+    `&daily=et0_fao_evapotranspiration,precipitation_sum,precipitation_probability_max,temperature_2m_max,temperature_2m_min,shortwave_radiation_sum` +
     `&forecast_days=8&timezone=Asia%2FKolkata`;
 
   try {
@@ -84,6 +90,9 @@ export async function fetch8DayWaterBalance(
     const et0Arr = json.daily?.et0_fao_evapotranspiration ?? [];
     const rainArr = json.daily?.precipitation_sum ?? [];
     const probArr = json.daily?.precipitation_probability_max ?? [];
+    const tmaxArr = json.daily?.temperature_2m_max ?? [];
+    const tminArr = json.daily?.temperature_2m_min ?? [];
+    const radArr = json.daily?.shortwave_radiation_sum ?? [];
 
     const daily: DailyWaterBalance[] = times.map((t, i) => {
       const et0Mm = Number((et0Arr[i] ?? 3.6).toFixed(2));
@@ -97,6 +106,9 @@ export async function fetch8DayWaterBalance(
         rainMm,
         deficitMm,
         rainProbPct: probArr[i] ?? 10,
+        tmaxC: Number((tmaxArr[i] ?? 31.5).toFixed(1)),
+        tminC: Number((tminArr[i] ?? 18.2).toFixed(1)),
+        shortwaveMjM2: Number((radArr[i] ?? 18.4).toFixed(1)),
       };
     });
 

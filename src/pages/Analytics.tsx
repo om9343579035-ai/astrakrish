@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   ResponsiveContainer,
   ComposedChart,
@@ -11,11 +11,16 @@ import {
   Legend,
   BarChart,
 } from 'recharts';
-import { Activity, Award, CheckCircle2, Layers, Cpu } from 'lucide-react';
+import { Activity, Award, CheckCircle2, Layers, Cpu, MapPin } from 'lucide-react';
 import { PILOT_FIELDS, MODEL_VALIDATION } from '../data/pilotFields';
 import type { GrowthStage, PilotField } from '../data/pilotFields';
 import { useTheme } from '../context/ThemeContext';
+import { useActiveLocation } from '../context/LocationContext';
 import { computeDualPolRadarMetrics } from '../utils/radarPhysics';
+import { fetch8DayWaterBalance, type IrrigationSummary } from '../services/weatherService';
+import AgronomicPhysicsPanel from '../components/AgronomicPhysicsPanel';
+import SpectralRadarWorkbench from '../components/SpectralRadarWorkbench';
+import MultiFrequencyFleetCard from '../components/MultiFrequencyFleetCard';
 
 const PHENOLOGY_STAGES: GrowthStage[] = [
   'Sowing',
@@ -26,9 +31,70 @@ const PHENOLOGY_STAGES: GrowthStage[] = [
 
 export default function Analytics() {
   const { isDark } = useTheme();
-  const [selectedField, setSelectedField] = useState<PilotField>(PILOT_FIELDS[0]);
+  const { location } = useActiveLocation();
+  const [selectedId, setSelectedId] = useState<string>(PILOT_FIELDS[0].id);
+  const [aoiWeather, setAoiWeather] = useState<IrrigationSummary | null>(null);
+
+  const activeUserAoi = useMemo<Omit<PilotField, 'crop'> & { crop: string }>(() => {
+    const baseNdvi = location.ndvi ?? 0.68;
+    const baseSmi = location.smi ?? 52;
+    const baseNdmi = Number(((baseSmi - 22) / 150).toFixed(2));
+    const baseVv = Number((-12.2 + (baseSmi / 100) * 2.4).toFixed(1));
+    const baseVh = Number((-19.2 + baseNdvi * 4.5).toFixed(1));
+    const linearRatio = computeDualPolRadarMetrics(baseVv, baseVh).linearVhVvRatio;
+    return {
+      id: 'ACTIVE-USER-AOI',
+      name: `${location.name} (${location.state})`,
+      district: location.state,
+      canalZone: 'Active User AOI',
+      crop: 'Active AOI Baseline',
+      areaHa: 1.0,
+      stressLevel: baseSmi < 40 ? 'Critical' : baseSmi < 60 ? 'Moderate' : 'Optimal',
+      growthStage: 'Vegetative',
+      center: [location.lat, location.lon],
+      ndvi: baseNdvi,
+      evi: Number((baseNdvi * 0.78).toFixed(2)),
+      ndmi: baseNdmi,
+      sarVvDb: baseVv,
+      sarVhDb: baseVh,
+      vhVvRatio: linearRatio,
+      vci: Math.min(96, Math.max(15, Math.round(baseSmi * 1.1))),
+      smi: baseSmi,
+      kc: 0.95,
+      cloudCoverPct: location.rainProb48h ?? 35,
+      earlyAlertDays: 7,
+      polygon: [],
+      series: [
+        { date: 'T-5w', ndvi: Number((baseNdvi * 0.56).toFixed(2)), ndmi: Number((baseNdmi * 0.72).toFixed(2)), sarVvDb: Number((baseVv - 1.4).toFixed(1)), sarVhDb: Number((baseVh - 1.6).toFixed(1)), cloudPct: 22 },
+        { date: 'T-4w', ndvi: Number((baseNdvi * 0.68).toFixed(2)), ndmi: Number((baseNdmi * 0.85).toFixed(2)), sarVvDb: Number((baseVv - 0.9).toFixed(1)), sarVhDb: Number((baseVh - 1.1).toFixed(1)), cloudPct: 40 },
+        { date: 'T-3w', ndvi: Number((baseNdvi * 0.8).toFixed(2)), ndmi: Number((baseNdmi * 0.92).toFixed(2)), sarVvDb: Number((baseVv - 0.4).toFixed(1)), sarVhDb: Number((baseVh - 0.6).toFixed(1)), cloudPct: 68 },
+        { date: 'T-2w', ndvi: Number((baseNdvi * 0.91).toFixed(2)), ndmi: Number((baseNdmi * 0.96).toFixed(2)), sarVvDb: Number((baseVv - 0.2).toFixed(1)), sarVhDb: Number((baseVh - 0.2).toFixed(1)), cloudPct: 54 },
+        { date: 'T-1w', ndvi: Number((baseNdvi * 0.97).toFixed(2)), ndmi: Number((baseNdmi * 0.99).toFixed(2)), sarVvDb: baseVv, sarVhDb: baseVh, cloudPct: location.rainProb48h ?? 35 },
+        { date: 'Now', ndvi: baseNdvi, ndmi: baseNdmi, sarVvDb: baseVv, sarVhDb: baseVh, cloudPct: location.rainProb48h ?? 35 },
+      ],
+    };
+  }, [location]);
+
+  const allPlots = useMemo<(Omit<PilotField, 'crop'> & { crop: string })[]>(
+    () => [activeUserAoi, ...PILOT_FIELDS],
+    [activeUserAoi]
+  );
+  const selectedField = allPlots.find((p) => p.id === selectedId) ?? activeUserAoi;
   const currentStageIdx = PHENOLOGY_STAGES.indexOf(selectedField.growthStage);
   const radarMetrics = computeDualPolRadarMetrics(selectedField.sarVvDb, selectedField.sarVhDb);
+
+  useEffect(() => {
+    const [targetLat, targetLon] = selectedField.center;
+    let cancelled = false;
+    void fetch8DayWaterBalance(targetLat, targetLon, selectedField.kc, selectedField.smi).then(
+      (res) => {
+        if (!cancelled) setAoiWeather(res);
+      }
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedField.center, selectedField.kc, selectedField.smi]);
 
   const axisColor = isDark ? '#94A3B8' : '#475569';
   const gridColor = isDark ? '#1E293B' : '#E2E8F0';
@@ -54,20 +120,28 @@ export default function Analytics() {
         </div>
 
         <div className="flex flex-wrap gap-2">
-          {PILOT_FIELDS.map((field) => (
-            <button
-              key={field.id}
-              type="button"
-              onClick={() => setSelectedField(field)}
-              className={`min-w-0 max-w-full whitespace-normal break-words rounded-lg border px-3 py-1.5 text-left text-xs font-semibold leading-snug transition ${
-                selectedField.id === field.id
-                  ? 'border-[#0F2A4A] bg-[#0F2A4A] text-white dark:border-[#38BDF8] dark:bg-[#38BDF8] dark:text-[#0B1120]'
-                  : 'border-[#E2E8F0] bg-[#F8FAFC] text-[#475569] hover:border-[#0F2A4A]/40 dark:border-[#1E293B] dark:bg-[#0B1120] dark:text-[#CBD5E1]'
-              }`}
-            >
-              {field.id} ({field.crop})
-            </button>
-          ))}
+          {allPlots.map((field) => {
+            const isUserAoi = field.id === 'ACTIVE-USER-AOI';
+            return (
+              <button
+                key={field.id}
+                type="button"
+                onClick={() => setSelectedId(field.id)}
+                className={`inline-flex min-w-0 max-w-full items-center gap-1 whitespace-normal break-words rounded-lg border px-3 py-1.5 text-left text-xs font-semibold leading-snug transition ${
+                  selectedField.id === field.id
+                    ? 'border-[#0F2A4A] bg-[#0F2A4A] text-white dark:border-[#38BDF8] dark:bg-[#38BDF8] dark:text-[#0B1120]'
+                    : isUserAoi
+                      ? 'border-[#15803D]/40 bg-[#F0FDF4] text-[#15803D] hover:border-[#15803D] dark:border-[#22C55E]/40 dark:bg-[#052E16]/50 dark:text-[#86EFAC]'
+                      : 'border-[#E2E8F0] bg-[#F8FAFC] text-[#475569] hover:border-[#0F2A4A]/40 dark:border-[#1E293B] dark:bg-[#0B1120] dark:text-[#CBD5E1]'
+                }`}
+              >
+                {isUserAoi && <MapPin className="h-3.5 w-3.5 shrink-0" />}
+                <span>
+                  {isUserAoi ? `Active User AOI: ${location.name}` : `${field.id} (${field.crop})`}
+                </span>
+              </button>
+            );
+          })}
         </div>
       </div>
 
@@ -308,6 +382,11 @@ export default function Analytics() {
           </div>
         </div>
       </div>
+
+      {/* Phase 2: Live FAO-56 Physics Panel + Interactive Spectral/Radar Workbench + Multi-Frequency Fleet */}
+      <AgronomicPhysicsPanel waterData={aoiWeather} locationLabel={selectedField.name} />
+      <SpectralRadarWorkbench />
+      <MultiFrequencyFleetCard />
     </div>
   );
 }

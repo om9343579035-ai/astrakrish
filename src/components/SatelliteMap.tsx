@@ -42,6 +42,7 @@ interface SatelliteMapProps {
   drawMode?: boolean;
   drawPoints?: [number, number][];
   onAddDrawPoint?: (lat: number, lon: number) => void;
+  curtainEnabled?: boolean;
 }
 
 const LAYER_LEGENDS: Record<
@@ -178,6 +179,7 @@ export default function SatelliteMap({
   drawMode = false,
   drawPoints = [],
   onAddDrawPoint,
+  curtainEnabled = false,
 }: SatelliteMapProps) {
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -194,6 +196,8 @@ export default function SatelliteMap({
   const cursorHudRef = useRef<HTMLSpanElement | null>(null);
   const [bhuvanFallbackActive, setBhuvanFallbackActive] = useState(false);
   const [bhuvanLoaded, setBhuvanLoaded] = useState(false);
+  const [curtainPct, setCurtainPct] = useState(50);
+  const draggingCurtainRef = useRef(false);
 
   useEffect(() => {
     onMapClickRef.current = onMapClick;
@@ -573,6 +577,80 @@ export default function SatelliteMap({
       className={`relative ${heightClass} w-full overflow-hidden rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] shadow-sm dark:border-[#1E293B] dark:bg-[#111827]`}
     >
       <div ref={containerRef} className="h-full w-full" />
+
+      {/* Interactive SAR vs Optical Split-Screen Curtain Slider (Scientist Mode) */}
+      {showScientificOverlays && curtainEnabled && (
+        <div
+          className="pointer-events-none absolute inset-0 z-[410] select-none overflow-hidden"
+          onPointerMove={(e) => {
+            if (!draggingCurtainRef.current || !wrapperRef.current) return;
+            const rect = wrapperRef.current.getBoundingClientRect();
+            const pct = Math.min(96, Math.max(4, ((e.clientX - rect.left) / rect.width) * 100));
+            setCurtainPct(Math.round(pct));
+          }}
+          onPointerUp={() => {
+            draggingCurtainRef.current = false;
+          }}
+        >
+          {/* Left Clipped Layer: Optical Sentinel-2 (Cloud-Obscured Monsoon Deck) */}
+          <div
+            className="absolute inset-0"
+            style={{
+              clipPath: `inset(0 ${100 - curtainPct}% 0 0)`,
+              background:
+                'repeating-radial-gradient(circle at 22% 30%, rgba(241,245,249,0.92) 0, rgba(226,232,240,0.88) 70px, rgba(203,213,225,0.82) 150px)',
+              backdropFilter: 'blur(4px) grayscale(0.45)',
+            }}
+          >
+            <div className="absolute left-3 top-14 rounded-lg border border-[#475569]/40 bg-[#0F172A]/85 px-2.5 py-1 text-[10px] font-bold text-white shadow-md">
+              Optical Sentinel-2 (Cloud-Obscured)
+            </div>
+          </div>
+
+          {/* Right Label: All-Weather SAR / NDVI Penetration */}
+          <div className="absolute right-3 top-14 rounded-lg border border-[#15803D]/50 bg-[#052E16]/85 px-2.5 py-1 text-[10px] font-bold text-[#86EFAC] shadow-md">
+            All-Weather C-Band SAR (EOS-04 / S1) / NDVI
+          </div>
+
+          {/* Draggable Vertical Curtain Divider */}
+          <div
+            className="pointer-events-auto absolute inset-y-0 w-1 -translate-x-1/2 cursor-ew-resize bg-[#38BDF8] shadow-[0_0_12px_rgba(56,189,248,0.85)]"
+            style={{ left: `${curtainPct}%` }}
+            onPointerDown={(e) => {
+              draggingCurtainRef.current = true;
+              (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+            }}
+            onPointerMove={(e) => {
+              if (!draggingCurtainRef.current || !wrapperRef.current) return;
+              const rect = wrapperRef.current.getBoundingClientRect();
+              const pct = Math.min(96, Math.max(4, ((e.clientX - rect.left) / rect.width) * 100));
+              setCurtainPct(Math.round(pct));
+            }}
+            onPointerUp={() => {
+              draggingCurtainRef.current = false;
+            }}
+          >
+            <div className="absolute left-1/2 top-1/2 flex h-9 w-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white bg-[#0F2A4A] text-xs font-black text-white shadow-xl">
+              ↔
+            </div>
+          </div>
+
+          {/* Accessible Bottom Scrubber */}
+          <div className="pointer-events-auto absolute bottom-12 left-1/2 flex w-60 -translate-x-1/2 items-center gap-2 rounded-full border border-[#38BDF8]/40 bg-[#0F2A4A]/90 px-3 py-1 text-[10px] font-bold text-white shadow-lg">
+            <span>OPT</span>
+            <input
+              type="range"
+              min="4"
+              max="96"
+              value={curtainPct}
+              aria-label="SAR versus Optical curtain slider"
+              onChange={(e) => setCurtainPct(Number(e.target.value))}
+              className="w-full accent-[#38BDF8]"
+            />
+            <span>SAR</span>
+          </div>
+        </div>
+      )}
 
       {/* Monsoon Cloud Obstruction Veil (Scientist Mode + Optical-only + Clouds ON) */}
       {isOpticalBlocked && (

@@ -67,9 +67,15 @@ import { findBhulekhPortal } from '../data/bhulekhPortals';
 import { computeSolarAndOverpass } from '../utils/solarGeometry';
 import CarbonCreditEstimator from '../components/CarbonCreditEstimator';
 import DataProvenanceDrawer from '../components/DataProvenanceDrawer';
+import AgronomicPhysicsPanel from '../components/AgronomicPhysicsPanel';
 import { computeDualPolRadarMetrics } from '../utils/radarPhysics';
+import {
+  computeGeodesicAreaM2,
+  computeGeodesicPerimeterM,
+  computeIrrigationVolume,
+  computePolygonCentroid,
+} from '../utils/geo';
 import SatelliteMap from '../components/SatelliteMap';
-import { computeGeodesicAreaM2 } from '../utils/geo';
 import type {
   ActiveMapLocation,
   BasemapMode,
@@ -266,6 +272,7 @@ export default function Dashboard() {
   );
   const [cloudCoverOn, setCloudCoverOn] = useState<boolean>(false);
   const [sarPenetrationOn, setSarPenetrationOn] = useState<boolean>(true);
+  const [curtainEnabled, setCurtainEnabled] = useState<boolean>(false);
   const [waterData, setWaterData] = useState<IrrigationSummary | null>(null);
   const [loadingWeather, setLoadingWeather] = useState<boolean>(false);
   const [geocodingPin, setGeocodingPin] = useState<boolean>(false);
@@ -432,12 +439,19 @@ export default function Dashboard() {
   );
 
   const measuredAreaM2 = useMemo(() => computeGeodesicAreaM2(drawPoints), [drawPoints]);
+  const measuredPerimeterM = useMemo(() => computeGeodesicPerimeterM(drawPoints), [drawPoints]);
+  const measuredCentroid = useMemo(() => computePolygonCentroid(drawPoints), [drawPoints]);
   const measuredHaNum = measuredAreaM2 / 10000;
   const measuredAcresNum = measuredAreaM2 / 4046.856;
   const measuredHa = measuredHaNum.toFixed(2);
   const measuredAcres = measuredAcresNum.toFixed(2);
   const measuredBigha = (measuredHaNum * 4).toFixed(2); // 1 standard bigha ≈ 0.25 ha
   const measuredDismil = (measuredAcresNum * 100).toFixed(1); // 1 acre = 100 dismil
+  const activeDeficitMm = waterData?.netDeficitMm ?? 0;
+  const polygonIrrigation = useMemo(
+    () => computeIrrigationVolume(activeDeficitMm, measuredHaNum),
+    [activeDeficitMm, measuredHaNum]
+  );
 
   const matchedBhulekh = useMemo(
     () =>
@@ -871,6 +885,7 @@ export default function Dashboard() {
           type: 'Feature',
           geometry,
           properties: {
+            standard: 'RFC 7946 / EPSG:4326',
             location: activeLocation.label,
             source: telemetry.sourceLabel,
             crop: telemetry.cropLabel,
@@ -881,6 +896,17 @@ export default function Dashboard() {
                 : selectedField
                   ? selectedField.areaHa
                   : null,
+            areaAcres:
+              drawPoints.length >= 3
+                ? Number(measuredAcres)
+                : selectedField
+                  ? Number((selectedField.areaHa * 2.47105).toFixed(2))
+                  : null,
+            perimeter_m: drawPoints.length >= 3 ? Math.round(measuredPerimeterM) : null,
+            centroid_lat: measuredCentroid ? Number(measuredCentroid.lat.toFixed(6)) : Number(activeLocation.lat.toFixed(6)),
+            centroid_lon: measuredCentroid ? Number(measuredCentroid.lon.toFixed(6)) : Number(activeLocation.lon.toFixed(6)),
+            irrigation_volume_m3: drawPoints.length >= 3 ? polygonIrrigation.cubicMeters : null,
+            irrigation_volume_lakh_l: drawPoints.length >= 3 ? polygonIrrigation.lakhLitres : null,
             ndvi: telemetry.ndvi,
             evi: telemetry.evi,
             ndmi: telemetry.ndmi,
@@ -1862,14 +1888,27 @@ export default function Dashboard() {
               }`}
             >
               <Radar className="h-3.5 w-3.5 shrink-0" />
-              <span>{sarPenetrationOn ? t('sarOnLabel') : t('opticalOnlyLabel')}</span>
+              <span>{sarPenetrationOn ? 'SAR Penetration: ON' : 'Optical Only'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setCurtainEnabled((prev) => !prev)}
+              className={`flex w-full items-center gap-1.5 rounded-lg border px-2.5 py-2 text-[11px] font-bold transition ${
+                curtainEnabled
+                  ? 'border-[#38BDF8] bg-[#0F2A4A] text-white dark:bg-[#38BDF8] dark:text-[#0B1120]'
+                  : 'border-[#E2E8F0] bg-[#F8FAFC] text-[#0F2A4A] dark:border-[#1E293B] dark:bg-[#0B1120] dark:text-[#CBD5E1]'
+              }`}
+            >
+              <Layers className="h-3.5 w-3.5 shrink-0" />
+              <span>{curtainEnabled ? 'SAR/Optical Curtain: ON' : 'SAR vs Optical Curtain'}</span>
             </button>
           </div>
 
           {/* Draw / Measure Polygon Area Tool */}
           <div className="space-y-2 rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-3 shadow-sm dark:border-[#1E293B] dark:bg-[#111827]">
             <p className="flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-[#0F2A4A] dark:text-[#38BDF8]">
-              <Pentagon className="h-3.5 w-3.5" /> {t('measureAreaLabel')}
+              <Pentagon className="h-3.5 w-3.5" /> Field Polygon Engine
             </p>
             <button
               type="button"
@@ -1880,22 +1919,45 @@ export default function Dashboard() {
                   : 'border-[#E2E8F0] bg-[#F8FAFC] text-[#0F2A4A] dark:border-[#1E293B] dark:bg-[#0B1120] dark:text-[#CBD5E1]'
               }`}
             >
-              {drawMode ? t('doneMarkingBtn') : t('drawPolygonBtn')}
+              {drawMode ? 'Done Drawing Polygon' : 'Draw Field Polygon'}
             </button>
             {drawPoints.length > 0 && (
               <div className="space-y-1.5 text-[11px]">
-                <div className="rounded-lg bg-[#F8FAFC] p-2 dark:bg-[#0B1120]">
+                <div className="space-y-1 rounded-lg bg-[#F8FAFC] p-2 dark:bg-[#0B1120]">
                   <p className="text-[#475569] dark:text-[#94A3B8]">
                     Vertices: <b className="text-[#0F172A] dark:text-[#F1F5F9]">{drawPoints.length}</b>
                   </p>
                   {drawPoints.length >= 3 && (
                     <>
                       <p className="font-extrabold text-[#15803D] dark:text-[#22C55E]">
-                        {measuredHa} ha
+                        {measuredHa} ha <span className="font-normal text-[#475569] dark:text-[#94A3B8]">({measuredAcres} ac)</span>
                       </p>
                       <p className="text-[10px] text-[#475569] dark:text-[#94A3B8]">
-                        ({measuredAcres} acres)
+                        Perimeter: <b className="font-mono text-[#0F172A] dark:text-[#F1F5F9]">{Math.round(measuredPerimeterM).toLocaleString('en-IN')} m</b>
                       </p>
+                      {measuredCentroid && (
+                        <p className="font-mono text-[9px] text-[#475569] dark:text-[#94A3B8]">
+                          Centroid: {measuredCentroid.lat.toFixed(4)}°N, {measuredCentroid.lon.toFixed(4)}°E
+                        </p>
+                      )}
+                      <div className="mt-1 rounded border border-[#0284C7]/25 bg-[#F0F9FF] p-1.5 text-[10px] dark:border-[#38BDF8]/30 dark:bg-[#0C4A6E]/35">
+                        <span className="block font-bold text-[#0369A1] dark:text-[#7DD3FC]">
+                          Req. Irrigation ({activeDeficitMm} mm deficit):
+                        </span>
+                        <span className="font-mono font-extrabold text-[#0F172A] dark:text-[#F1F5F9]">
+                          {polygonIrrigation.cubicMeters.toLocaleString('en-IN')} m³
+                        </span>{' '}
+                        <span className="text-[#475569] dark:text-[#CBD5E1]">
+                          ({polygonIrrigation.lakhLitres} Lakh L)
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={handleExportGeoJson}
+                        className="mt-1 inline-flex w-full items-center justify-center gap-1 rounded-lg bg-[#0F2A4A] py-1.5 text-[10px] font-bold text-white transition hover:bg-[#173a66] dark:bg-[#38BDF8] dark:text-[#0B1120]"
+                      >
+                        <Download className="h-3 w-3" /> Export GeoJSON (RFC 7946)
+                      </button>
                     </>
                   )}
                 </div>
@@ -1943,6 +2005,7 @@ export default function Dashboard() {
             drawMode={drawMode}
             drawPoints={drawPoints}
             onAddDrawPoint={handleAddDrawPoint}
+            curtainEnabled={curtainEnabled}
           />
 
           {/* Compact Pilot Plot Strip */}
@@ -2275,8 +2338,10 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {/* Explainable Stress Attribution + Scientific Data Provenance Drawer + Solar HUD + Carbon Summary */}
+      {/* Explainable Stress Attribution + Live FAO-56 Physics Panel + Data Provenance Drawer */}
       {explainableStressCard}
+
+      <AgronomicPhysicsPanel waterData={waterData} locationLabel={activeLocation.label} />
 
       <DataProvenanceDrawer />
 
