@@ -76,6 +76,7 @@ interface ChatSession {
   id: string;
   title: string;
   locationLabel: string;
+  sessionMode?: 'farmer' | 'scientist';
   createdAt: string;
   updatedAt: string;
   messages: ChatMessage[];
@@ -103,7 +104,20 @@ interface SpeechRecognitionLike {
 
 const SESSIONS_STORAGE_KEY = 'astrakrish_doctor_sessions_v1';
 
-function createWelcomeMessage(locationName: string, stateName: string): ChatMessage {
+function createWelcomeMessage(
+  locationName: string,
+  stateName: string,
+  sessionMode: 'farmer' | 'scientist' = 'farmer'
+): ChatMessage {
+  if (sessionMode === 'scientist') {
+    return {
+      id: 'welcome',
+      sender: 'ai',
+      text: `EO Research Copilot initialized for **${locationName} (${stateName})**. Submit Sentinel-1/2 backscatter queries, FAO-56 ETc/VPD balance checks, or attach crop imagery for technical English pathology & spectral analysis.`,
+      meta: `ISRO / FAO-56 Technical Mode • ${locationName}`,
+      createdAt: new Date().toISOString(),
+    };
+  }
   return {
     id: 'welcome',
     sender: 'ai',
@@ -113,33 +127,42 @@ function createWelcomeMessage(locationName: string, stateName: string): ChatMess
   };
 }
 
-function createNewSession(locationName: string, stateName: string): ChatSession {
+function createNewSession(
+  locationName: string,
+  stateName: string,
+  sessionMode: 'farmer' | 'scientist' = 'farmer'
+): ChatSession {
   const now = new Date().toISOString();
   return {
     id: `session-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-    title: 'New Conversation',
+    title: sessionMode === 'scientist' ? 'New EO Research Thread' : 'New Conversation',
     locationLabel: locationName,
+    sessionMode,
     createdAt: now,
     updatedAt: now,
-    messages: [createWelcomeMessage(locationName, stateName)],
+    messages: [createWelcomeMessage(locationName, stateName, sessionMode)],
   };
 }
 
-function loadSavedSessions(fallbackLoc: string, fallbackState: string): ChatSession[] {
-  if (typeof window === 'undefined') return [createNewSession(fallbackLoc, fallbackState)];
+function loadSavedSessions(
+  fallbackLoc: string,
+  fallbackState: string,
+  initialMode: 'farmer' | 'scientist' = 'farmer'
+): ChatSession[] {
+  if (typeof window === 'undefined') return [createNewSession(fallbackLoc, fallbackState, initialMode)];
   try {
     const raw = window.localStorage.getItem(SESSIONS_STORAGE_KEY);
-    if (!raw) return [createNewSession(fallbackLoc, fallbackState)];
+    if (!raw) return [createNewSession(fallbackLoc, fallbackState, initialMode)];
     const parsed = JSON.parse(raw) as ChatSession[];
     if (Array.isArray(parsed) && parsed.length > 0) {
-      return parsed.filter(
-        (s) => s && typeof s.id === 'string' && Array.isArray(s.messages)
-      );
+      return parsed
+        .filter((s) => s && typeof s.id === 'string' && Array.isArray(s.messages))
+        .map((s) => ({ ...s, sessionMode: s.sessionMode ?? 'farmer' }));
     }
   } catch {
     // Ignore storage read issues
   }
-  return [createNewSession(fallbackLoc, fallbackState)];
+  return [createNewSession(fallbackLoc, fallbackState, initialMode)];
 }
 
 function persistSessionsSafe(sessions: ChatSession[]) {
@@ -478,8 +501,18 @@ export default function Doctor() {
   const [searchParams] = useSearchParams();
 
   const [initialStore] = useState<{ sessions: ChatSession[]; activeId: string }>(() => {
-    const loaded = loadSavedSessions(location.name, location.state);
-    return { sessions: loaded, activeId: loaded[0].id };
+    const loaded = loadSavedSessions(location.name, location.state, mode);
+    const hasCropHandoff = Boolean(searchParams.get('crop'));
+    const matching = loaded.filter((s) => (s.sessionMode ?? 'farmer') === mode);
+    if (hasCropHandoff && mode === 'scientist') {
+      const fresh = createNewSession(location.name, location.state, 'scientist');
+      return { sessions: [fresh, ...loaded], activeId: fresh.id };
+    }
+    if (matching.length === 0) {
+      const fresh = createNewSession(location.name, location.state, mode);
+      return { sessions: [fresh, ...loaded], activeId: fresh.id };
+    }
+    return { sessions: loaded, activeId: matching[0].id };
   });
   const [sessions, setSessions] = useState<ChatSession[]>(initialStore.sessions);
   const [activeSessionId, setActiveSessionId] = useState<string>(initialStore.activeId);
@@ -542,10 +575,42 @@ export default function Doctor() {
   const speechTokenRef = useRef<number>(0);
   const sendingRef = useRef<boolean>(false);
 
+  // Filter saved chats cleanly by active mode so Farmer & Scientist threads never mix
+  const modeSessions = useMemo(
+    () => sessions.filter((s) => (s.sessionMode ?? 'farmer') === mode),
+    [sessions, mode]
+  );
+
   const activeSession = useMemo<ChatSession>(() => {
-    const found = sessions.find((s) => s.id === activeSessionId);
-    return found ?? sessions[0];
-  }, [sessions, activeSessionId]);
+    const found = modeSessions.find((s) => s.id === activeSessionId);
+    if (found) return found;
+    if (modeSessions.length > 0) return modeSessions[0];
+    return {
+      id: `session-default-${mode}`,
+      title: mode === 'scientist' ? 'New EO Research Thread' : 'New Conversation',
+      locationLabel: location.name,
+      sessionMode: mode,
+      createdAt: '',
+      updatedAt: '',
+      messages: [
+        mode === 'scientist'
+          ? {
+              id: 'welcome',
+              sender: 'ai',
+              text: `EO Research Copilot initialized for **${location.name} (${location.state})**. Submit Sentinel-1/2 backscatter queries, FAO-56 ETc/VPD balance checks, or attach crop imagery for technical English pathology & spectral analysis.`,
+              meta: `ISRO / FAO-56 Technical Mode • ${location.name}`,
+              createdAt: '',
+            }
+          : {
+              id: 'welcome',
+              sender: 'ai',
+              text: 'Welcome to ASTRAKRISH Multimodal Crop Doctor! Choose your Indian language, ask follow-up questions naturally, or upload a crop photo / short video (we automatically extract 3 clear frames).',
+              meta: `Linked to ${location.name} (${location.state})`,
+              createdAt: '',
+            },
+      ],
+    };
+  }, [modeSessions, activeSessionId, location.name, location.state, mode]);
 
   const messages = activeSession?.messages ?? [];
 
@@ -585,6 +650,7 @@ export default function Doctor() {
           id: rs.id,
           title: rs.title,
           locationLabel: rs.location_name,
+          sessionMode: rs.mode === 'scientist' ? 'scientist' : 'farmer',
           createdAt: rs.updated_at || new Date().toISOString(),
           updatedAt: rs.updated_at || new Date().toISOString(),
           messages: rs.messages.map((m) => ({
@@ -798,7 +864,7 @@ export default function Doctor() {
 
   const handleNewChat = () => {
     stopSpeaking();
-    const fresh = createNewSession(location.name, location.state);
+    const fresh = createNewSession(location.name, location.state, mode);
     setSessions((prev) => [fresh, ...prev]);
     setActiveSessionId(fresh.id);
     setInput('');
@@ -820,13 +886,14 @@ export default function Doctor() {
     }
     setSessions((prev) => {
       const remaining = prev.filter((s) => s.id !== id);
-      if (remaining.length === 0) {
-        const fresh = createNewSession(location.name, location.state);
+      const remainingForMode = remaining.filter((s) => (s.sessionMode ?? 'farmer') === mode);
+      if (remainingForMode.length === 0) {
+        const fresh = createNewSession(location.name, location.state, mode);
         setActiveSessionId(fresh.id);
-        return [fresh];
+        return [fresh, ...remaining];
       }
       if (activeSessionId === id) {
-        setActiveSessionId(remaining[0].id);
+        setActiveSessionId(remainingForMode[0].id);
       }
       return remaining;
     });
@@ -835,12 +902,12 @@ export default function Doctor() {
   const handleClearAllSessions = () => {
     stopSpeaking();
     if (isAuthenticated && token) {
-      sessions.forEach((s) => {
+      modeSessions.forEach((s) => {
         void chatsApi.remove(token, s.id).catch(() => undefined);
       });
     }
-    const fresh = createNewSession(location.name, location.state);
-    setSessions([fresh]);
+    const fresh = createNewSession(location.name, location.state, mode);
+    setSessions((prev) => [fresh, ...prev.filter((s) => (s.sessionMode ?? 'farmer') !== mode)]);
     setActiveSessionId(fresh.id);
     setMobileDrawerOpen(false);
   };
@@ -903,7 +970,10 @@ export default function Doctor() {
       }
       sendingRef.current = true;
 
-      const targetSessionId = activeSession.id;
+      const isEphemeral = activeSession.id.startsWith('session-default-');
+      const targetSessionId = isEphemeral
+        ? `session-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`
+        : activeSession.id;
 
       // Build multi-turn history from previous turns (excluding synthetic welcome message)
       const historyTurns: HistoryTurn[] = activeSession.messages
@@ -935,19 +1005,40 @@ export default function Doctor() {
         createdAt: nowIso,
       };
 
-      setSessions((prev) =>
-        prev.map((s) => {
+      setSessions((prev) => {
+        if (!prev.some((s) => s.id === targetSessionId)) {
+          const fresh: ChatSession = {
+            id: targetSessionId,
+            title: autoTitleFromPrompt(userMsg.text),
+            locationLabel: location.name,
+            sessionMode: mode,
+            createdAt: nowIso,
+            updatedAt: nowIso,
+            messages: [
+              ...activeSession.messages.map((m) =>
+                m.createdAt ? m : { ...m, createdAt: nowIso }
+              ),
+              userMsg,
+            ],
+          };
+          return [fresh, ...prev];
+        }
+        return prev.map((s) => {
           if (s.id !== targetSessionId) return s;
           const isFirstUserMsg = !s.messages.some((m) => m.sender === 'user');
           return {
             ...s,
+            sessionMode: s.sessionMode ?? mode,
             title: isFirstUserMsg ? autoTitleFromPrompt(userMsg.text) : s.title,
             locationLabel: location.name,
             updatedAt: nowIso,
             messages: [...s.messages, userMsg],
           };
-        })
-      );
+        });
+      });
+      if (isEphemeral) {
+        setActiveSessionId(targetSessionId);
+      }
 
       if (customText === undefined) {
         setInput('');
@@ -1113,8 +1204,10 @@ export default function Doctor() {
       </div>
 
       <div className="flex items-center justify-between px-3 pt-3 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8]">
-        <span>{t('savedChatsLabel')} ({sessions.length})</span>
-        {sessions.length > 0 && (
+        <span>
+          {mode === 'scientist' ? 'EO Research Threads' : t('savedChatsLabel')} ({modeSessions.length})
+        </span>
+        {modeSessions.length > 0 && (
           <button
             type="button"
             onClick={handleClearAllSessions}
@@ -1126,7 +1219,7 @@ export default function Doctor() {
       </div>
 
       <div className="flex-1 space-y-1 overflow-y-auto px-2 pb-3">
-        {sessions.map((session) => {
+        {modeSessions.map((session) => {
           const isActive = session.id === activeSession?.id;
           return (
             <div
@@ -1295,21 +1388,31 @@ export default function Doctor() {
                 </button>
               )}
 
-              <div className="inline-flex items-center gap-1.5 rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] px-2.5 py-1.5 text-xs dark:border-[#334155] dark:bg-[#0B1120]">
-                <Languages className="h-3.5 w-3.5 text-[#0F2A4A] dark:text-[#38BDF8]" />
-                <select
-                  value={langCode}
-                  onChange={(e) => handleDoctorLanguageChange(e.target.value as LanguageCode)}
-                  aria-label="Select Response Language"
-                  className="bg-transparent font-bold text-[#0F172A] focus:outline-none dark:bg-[#0B1120] dark:text-[#F1F5F9]"
+              {mode === 'scientist' ? (
+                <div
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#0F2A4A]/25 bg-[#0F2A4A]/5 px-2.5 py-2 text-xs font-bold text-[#0F2A4A] dark:border-[#38BDF8]/35 dark:bg-[#38BDF8]/10 dark:text-[#38BDF8]"
+                  title="Scientist Mode uses standardized technical English terminology"
                 >
-                  {LANGUAGE_LIST.map((opt) => (
-                    <option key={opt.code} value={opt.code}>
-                      {opt.nativeLabel}
-                    </option>
-                  ))}
-                </select>
-              </div>
+                  <Languages className="h-3.5 w-3.5" />
+                  <span>Technical English</span>
+                </div>
+              ) : (
+                <div className="inline-flex items-center gap-1.5 rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] px-2.5 py-1.5 text-xs dark:border-[#334155] dark:bg-[#0B1120]">
+                  <Languages className="h-3.5 w-3.5 text-[#0F2A4A] dark:text-[#38BDF8]" />
+                  <select
+                    value={langCode}
+                    onChange={(e) => handleDoctorLanguageChange(e.target.value as LanguageCode)}
+                    aria-label="Select Response Language"
+                    className="bg-transparent font-bold text-[#0F172A] focus:outline-none dark:bg-[#0B1120] dark:text-[#F1F5F9]"
+                  >
+                    {LANGUAGE_LIST.map((opt) => (
+                      <option key={opt.code} value={opt.code}>
+                        {opt.nativeLabel}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
 
               <button
                 type="button"

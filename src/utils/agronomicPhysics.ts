@@ -79,15 +79,22 @@ export function computeUsdaScsEffectiveRain(
 
 /**
  * Net irrigation depth (mm) and required water volume per hectare (m³/ha).
- * 1 mm over 1 ha = 10 m³/ha.
+ * Rounds displayed ETc and P_eff to 1 decimal first so:
+ *   displayed_netDepth === max(0, displayed_ETc - displayed_P_eff)
+ * with zero rounding mismatch.
+ * Note: 1 mm over 1 ha = 10 m³/ha.
  */
 export function computeNetIrrigation(
   etcMm: number,
   pEffMm: number
-): { netDepthMm: number; volumeM3PerHa: number } {
-  const netDepthMm = Math.max(0, etcMm - pEffMm);
+): { etcRoundedMm: number; pEffRoundedMm: number; netDepthMm: number; volumeM3PerHa: number } {
+  const etcRoundedMm = Number(Math.max(0, etcMm).toFixed(1));
+  const pEffRoundedMm = Number(Math.max(0, pEffMm).toFixed(1));
+  const netDepthMm = Number(Math.max(0, etcRoundedMm - pEffRoundedMm).toFixed(1));
   return {
-    netDepthMm: Number(netDepthMm.toFixed(2)),
+    etcRoundedMm,
+    pEffRoundedMm,
+    netDepthMm,
     volumeM3PerHa: Math.round(netDepthMm * 10),
   };
 }

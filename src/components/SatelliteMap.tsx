@@ -687,8 +687,10 @@ export default function SatelliteMap({
 
       {/* Draw Mode Banner */}
       {drawMode && (
-        <div className="pointer-events-none absolute left-1/2 top-3 z-[400] -translate-x-1/2 rounded-full border border-[#38BDF8]/50 bg-[#0F2A4A]/95 px-4 py-1.5 text-xs font-bold text-white shadow-lg">
-          Polygon Measure Mode: Click corners on map ({drawPoints.length} pts)
+        <div className="pointer-events-none absolute left-1/2 top-3 z-[420] -translate-x-1/2 rounded-full border border-[#38BDF8]/50 bg-[#0F2A4A]/95 px-4 py-1.5 text-center text-xs font-bold text-white shadow-lg">
+          {drawPoints.length < 3
+            ? `Click 3+ points on the map to draw your field boundary (${drawPoints.length} placed)`
+            : `Field boundary active: ${drawPoints.length} vertices — click to add more`}
         </div>
       )}
 

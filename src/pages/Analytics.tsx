@@ -243,7 +243,7 @@ export default function Analytics() {
           <div className="mt-3 rounded-xl border border-[#0F2A4A]/15 bg-[#F8FAFC] p-3 text-[11px] dark:border-[#38BDF8]/25 dark:bg-[#0B1120]">
             <div className="flex flex-wrap items-center justify-between gap-1">
               <span className="font-bold text-[#0F2A4A] dark:text-[#38BDF8]">
-                Linear Power Domain Physics (Mandal et al., 2020 — Dual-Pol RVI)
+                Dual-Pol RVI (GRD RVI4 Proxy, inspired by Mandal et al., 2020)
               </span>
               <span className="font-mono text-[10px] text-[#475569] dark:text-[#94A3B8]">
                 σ⁰_lin = 10^(dB/10)
@@ -263,13 +263,18 @@ export default function Analytics() {
                 <span className="font-bold text-[#0F2A4A] dark:text-[#38BDF8]">{radarMetrics.linearVhVvRatio.toFixed(3)}</span>
               </div>
               <div className="rounded-lg bg-[#F0FDF4] p-2 dark:bg-[#052E16]/50">
-                <span className="block text-[9px] font-sans font-semibold text-[#15803D] dark:text-[#86EFAC]">Dual-Pol RVI</span>
+                <span className="block text-[9px] font-sans font-semibold text-[#15803D] dark:text-[#86EFAC]">GRD RVI4 [0–1]</span>
                 <span className="font-extrabold text-[#15803D] dark:text-[#86EFAC]">{radarMetrics.rvi.toFixed(3)}</span>
               </div>
             </div>
+            {radarMetrics.crossPolSaturated && (
+              <p className="mt-1.5 rounded bg-[#FFFBEB] px-2 py-1 text-[10px] font-semibold text-[#B45309] dark:bg-[#451A03]/55 dark:text-[#FCD34D]">
+                Cross-pol saturation (VH − VV &gt; −4.77 dB): GRD RVI4 clamped to 1.000.
+              </p>
+            )}
             <p className="mt-1.5 text-[10px] text-[#475569] dark:text-[#94A3B8]">
-              RVI = 4·VH_lin / (VV_lin + VH_lin). Negative dB values are never divided directly.
-              Cite: Mandal et al. (2020), <i>Remote Sensing of Environment</i> 247:111954.
+              RVI4 = clamp(4·VH_lin / (VV_lin + VH_lin), 0, 1). True SLC DpRVI (1 − m·β) is strictly bounded in [0, 1].
+              Ref: Mandal et al. (2020), <i>Remote Sensing of Environment</i> 247:111954.
             </p>
           </div>
         </div>

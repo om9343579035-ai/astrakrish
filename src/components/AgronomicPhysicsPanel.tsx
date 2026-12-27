@@ -142,10 +142,10 @@ export default function AgronomicPhysicsPanel({
             <CloudRain className="h-3.5 w-3.5" /> USDA-SCS P_eff (8d)
           </p>
           <p className="mt-1 font-mono text-xl font-extrabold text-[#0F172A] dark:text-[#F1F5F9]">
-            {metrics.pEff8d} <span className="text-xs font-semibold">mm</span>
+            {metrics.irrig.pEffRoundedMm.toFixed(1)} <span className="text-xs font-semibold">mm</span>
           </p>
           <p className="mt-1 text-[10px] text-[#475569] dark:text-[#94A3B8]">
-            Raw 8d rain: {metrics.totalRain8d} mm (monthly-scaled SCS)
+            Raw 8d rain: {metrics.totalRain8d.toFixed(1)} mm (monthly-scaled SCS)
           </p>
           <p className="mt-1 font-mono text-[9px] text-[#64748B] dark:text-[#94A3B8]">
             Pₘ(125 − 0.2Pₘ)/125 (Pₘ≤250)
@@ -158,13 +158,13 @@ export default function AgronomicPhysicsPanel({
             <Droplets className="h-3.5 w-3.5" /> Net Irrigation (8d)
           </p>
           <p className="mt-1 font-mono text-xl font-extrabold text-[#0F172A] dark:text-[#F1F5F9]">
-            {metrics.irrig.netDepthMm} <span className="text-xs font-semibold">mm</span>
+            {metrics.irrig.netDepthMm.toFixed(1)} <span className="text-xs font-semibold">mm</span>
           </p>
           <p className="mt-1 text-[10px] font-bold text-[#15803D] dark:text-[#86EFAC]">
             Volume: {metrics.irrig.volumeM3PerHa.toLocaleString('en-IN')} m³/ha
           </p>
           <p className="mt-1 font-mono text-[9px] text-[#475569] dark:text-[#CBD5E1]">
-            max(0, ETc {metrics.totalEtc8d} − P_eff {metrics.pEff8d}) × 10
+            max(0, ETc {metrics.irrig.etcRoundedMm.toFixed(1)} − P_eff {metrics.irrig.pEffRoundedMm.toFixed(1)}) = {metrics.irrig.netDepthMm.toFixed(1)} mm
           </p>
         </div>
       </div>

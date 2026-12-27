@@ -158,24 +158,35 @@ export default function Navbar() {
             </button>
           </div>
 
-          <div
-            className="inline-flex items-center gap-1 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-2 py-1 text-[11px] dark:border-[#1E293B] dark:bg-[#0B1120]"
-            title="Global Language"
-          >
-            <Globe className="h-3.5 w-3.5 shrink-0 text-[#0F2A4A] dark:text-[#38BDF8]" />
-            <select
-              value={language}
-              onChange={(e) => handleLanguageChange(e.target.value as LanguageCode)}
-              aria-label="Select application language"
-              className="max-w-[92px] cursor-pointer bg-transparent text-[11px] font-bold text-[#0F172A] focus:outline-none dark:bg-[#0B1120] dark:text-[#F1F5F9]"
+          {mode === 'scientist' ? (
+            <div
+              className="inline-flex items-center gap-1 rounded-lg border border-[#0F2A4A]/25 bg-[#0F2A4A]/5 px-2.5 py-1.5 text-[11px] font-bold text-[#0F2A4A] dark:border-[#38BDF8]/35 dark:bg-[#38BDF8]/10 dark:text-[#38BDF8]"
+              title="Scientist Mode uses standardized technical English terminology"
             >
-              {LANGUAGE_LIST.map((item) => (
-                <option key={item.code} value={item.code}>
-                  {item.nativeLabel}
-                </option>
-              ))}
-            </select>
-          </div>
+              <Globe className="h-3.5 w-3.5 shrink-0" />
+              <span className="hidden sm:inline">Technical English</span>
+              <span className="sm:hidden">EN (Tech)</span>
+            </div>
+          ) : (
+            <div
+              className="inline-flex items-center gap-1 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-2 py-1 text-[11px] dark:border-[#1E293B] dark:bg-[#0B1120]"
+              title="Global Language"
+            >
+              <Globe className="h-3.5 w-3.5 shrink-0 text-[#0F2A4A] dark:text-[#38BDF8]" />
+              <select
+                value={language}
+                onChange={(e) => handleLanguageChange(e.target.value as LanguageCode)}
+                aria-label="Select application language"
+                className="max-w-[92px] cursor-pointer bg-transparent text-[11px] font-bold text-[#0F172A] focus:outline-none dark:bg-[#0B1120] dark:text-[#F1F5F9]"
+              >
+                {LANGUAGE_LIST.map((item) => (
+                  <option key={item.code} value={item.code}>
+                    {item.nativeLabel}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
 
           <button
             type="button"

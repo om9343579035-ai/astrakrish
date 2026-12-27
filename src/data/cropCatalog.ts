@@ -641,6 +641,21 @@ export const CROP_CATALOG: CropEntry[] = [
   },
 ];
 
+function getActiveIndiaSeason(): CropSeason {
+  const m = new Date().getMonth() + 1;
+  if (m >= 6 && m <= 10) return 'Kharif';
+  if (m >= 11 || m <= 2) return 'Rabi';
+  return 'Zaid';
+}
+
+function stableCropHash(id: string): number {
+  let h = 0;
+  for (let i = 0; i < id.length; i++) {
+    h = (h * 31 + id.charCodeAt(i)) % 997;
+  }
+  return h;
+}
+
 export function scoreCropSuitability(
   crop: CropEntry,
   filters: {
@@ -651,43 +666,55 @@ export function scoreCropSuitability(
     irrigation: IrrigationSource | 'All';
   }
 ): number {
-  let score = 50;
+  let score = 52;
+  const activeSeason = getActiveIndiaSeason();
 
+  // State / agro-climatic zone affinity (earlier listed states are core production zones)
   if (filters.state === 'All India') {
-    score += 12;
-  } else if (crop.states.includes(filters.state)) {
-    score += 18;
+    score += 10 + Math.min(4, Math.floor(crop.states.length / 2));
   } else {
-    score -= 10;
+    const stateIdx = crop.states.indexOf(filters.state);
+    if (stateIdx === 0) score += 22;
+    else if (stateIdx === 1) score += 19;
+    else if (stateIdx === 2) score += 16;
+    else if (stateIdx > 2) score += 13;
+    else score -= 12;
   }
 
+  // Season alignment (compare explicit filter or current Indian season when "All")
   if (filters.season === 'All') {
-    score += 10;
+    if (crop.seasons.includes(activeSeason)) score += 9;
+    else if (crop.seasons.includes('Perennial')) score += 6;
+    else score += 1;
   } else if (crop.seasons.includes(filters.season) || crop.seasons.includes('Perennial')) {
     score += 14;
   } else {
     score -= 14;
   }
 
+  // Soil adaptability
   if (filters.soil === 'All') {
-    score += 8;
+    score += Math.min(7, crop.soils.length * 2 + 1);
   } else if (crop.soils.includes(filters.soil)) {
-    score += 12;
+    score += 11;
   } else {
     score -= 10;
   }
 
+  // Irrigation flexibility / water profile
   if (filters.irrigation === 'All') {
-    score += 6;
+    score += Math.min(6, crop.irrigationSources.length * 2);
   } else if (crop.irrigationSources.includes(filters.irrigation)) {
-    score += 10;
+    score += 9;
   } else {
     score -= 8;
   }
 
   if (filters.category !== 'All' && crop.category === filters.category) {
-    score += 4;
+    score += 3;
   }
 
-  return Math.max(40, Math.min(98, Math.round(score)));
+  // Subtle deterministic spread so identically-matching crops remain distinct (no flat 92% clamp)
+  const microOffset = (stableCropHash(crop.id) % 5) - 2; // -2..+2
+  return Math.max(40, Math.min(96, Math.round(score + microOffset)));
 }

@@ -75,6 +75,10 @@ import {
   computeIrrigationVolume,
   computePolygonCentroid,
 } from '../utils/geo';
+import {
+  computeNetIrrigation,
+  computeUsdaScsEffectiveRain,
+} from '../utils/agronomicPhysics';
 import SatelliteMap from '../components/SatelliteMap';
 import type {
   ActiveMapLocation,
@@ -273,6 +277,7 @@ export default function Dashboard() {
   const [cloudCoverOn, setCloudCoverOn] = useState<boolean>(false);
   const [sarPenetrationOn, setSarPenetrationOn] = useState<boolean>(true);
   const [curtainEnabled, setCurtainEnabled] = useState<boolean>(false);
+  const [indiaBoundsToast, setIndiaBoundsToast] = useState<string | null>(null);
   const [waterData, setWaterData] = useState<IrrigationSummary | null>(null);
   const [loadingWeather, setLoadingWeather] = useState<boolean>(false);
   const [geocodingPin, setGeocodingPin] = useState<boolean>(false);
@@ -557,6 +562,13 @@ export default function Dashboard() {
   };
 
   useEffect(() => {
+    const exactPEff = waterData
+      ? computeUsdaScsEffectiveRain(waterData.totalRainMm, waterData.daily.length || 8)
+      : undefined;
+    const exactWb =
+      waterData && exactPEff !== undefined
+        ? computeNetIrrigation(waterData.totalEtcMm, exactPEff)
+        : undefined;
     updateLocation({
       name: activeLocation.label,
       state: detectedStateName,
@@ -567,7 +579,11 @@ export default function Dashboard() {
       condition: waterData?.current.conditionEn,
       rainProb48h: waterData?.next48hRainProb,
       rain8dMm: waterData?.totalRainMm,
-      deficit8dMm: waterData?.netDeficitMm,
+      deficit8dMm: exactWb?.netDepthMm ?? waterData?.netDeficitMm,
+      etc8dMm: exactWb?.etcRoundedMm,
+      pEff8dMm: exactWb?.pEffRoundedMm,
+      netDeficit8dMm: exactWb?.netDepthMm,
+      netVolumeM3PerHa: exactWb?.volumeM3PerHa,
       ndvi: telemetry.ndvi,
       smi: telemetry.smi,
     });
@@ -678,6 +694,14 @@ export default function Dashboard() {
 
   const handleMapClick = useCallback(
     (lat: number, lon: number) => {
+      // India geographic bounding box guard (lat 6.5..37.5, lon 68.0..97.5)
+      if (lat < 6.5 || lat > 37.5 || lon < 68.0 || lon > 97.5) {
+        setIndiaBoundsToast(
+          'AstraKrish EO coverage is calibrated for Indian agricultural zones.'
+        );
+        window.setTimeout(() => setIndiaBoundsToast(null), 4000);
+        return;
+      }
       setSelectedField(null);
       setGeocodingPin(true);
       setActiveLocation({
@@ -1768,6 +1792,14 @@ export default function Dashboard() {
      ===================================================================== */
   return (
     <div className="mx-auto max-w-[1440px] space-y-4 px-4 py-4">
+      {indiaBoundsToast && (
+        <div
+          role="status"
+          className="no-print fixed bottom-5 left-1/2 z-[1800] -translate-x-1/2 rounded-xl border border-[#D97706]/50 bg-[#0F2A4A] px-4 py-2.5 text-xs font-bold text-white shadow-xl dark:border-[#38BDF8]/50"
+        >
+          {indiaBoundsToast}
+        </div>
+      )}
       {stateSuggestionBanner}
       {/* Compact Workstation Header Bar */}
       <div className="print-reset rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-3.5 shadow-sm dark:border-[#1E293B] dark:bg-[#111827]">
@@ -1893,7 +1925,13 @@ export default function Dashboard() {
 
             <button
               type="button"
-              onClick={() => setCurtainEnabled((prev) => !prev)}
+              onClick={() => {
+                setCurtainEnabled((prev) => {
+                  const next = !prev;
+                  if (next) setDrawMode(false);
+                  return next;
+                });
+              }}
               className={`flex w-full items-center gap-1.5 rounded-lg border px-2.5 py-2 text-[11px] font-bold transition ${
                 curtainEnabled
                   ? 'border-[#38BDF8] bg-[#0F2A4A] text-white dark:bg-[#38BDF8] dark:text-[#0B1120]'
@@ -1912,7 +1950,13 @@ export default function Dashboard() {
             </p>
             <button
               type="button"
-              onClick={() => setDrawMode((prev) => !prev)}
+              onClick={() => {
+                setDrawMode((prev) => {
+                  const next = !prev;
+                  if (next) setCurtainEnabled(false);
+                  return next;
+                });
+              }}
               className={`w-full rounded-lg border px-2.5 py-2 text-[11px] font-bold transition ${
                 drawMode
                   ? 'border-[#38BDF8] bg-[#0F2A4A] text-white dark:bg-[#38BDF8] dark:text-[#0B1120]'

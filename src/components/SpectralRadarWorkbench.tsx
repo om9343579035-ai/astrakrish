@@ -45,7 +45,25 @@ export default function SpectralRadarWorkbench() {
   const [bands, setBands] = useState<BandState>(PRESETS[0].values);
 
   const setBand = (key: keyof BandState, value: number) => {
-    setBands((prev) => ({ ...prev, [key]: value }));
+    setBands((prev) => {
+      if (key === 'vvDb') {
+        // Physically valid agricultural cross-pol regime: VH <= VV - 1.0 dB
+        const maxValidVh = Number((value - 1.0).toFixed(1));
+        return {
+          ...prev,
+          vvDb: value,
+          vhDb: prev.vhDb > maxValidVh ? maxValidVh : prev.vhDb,
+        };
+      }
+      if (key === 'vhDb') {
+        const maxValidVh = Number((prev.vvDb - 1.0).toFixed(1));
+        return {
+          ...prev,
+          vhDb: Math.min(value, maxValidVh),
+        };
+      }
+      return { ...prev, [key]: value };
+    });
   };
 
   const results = useMemo(() => {
@@ -187,8 +205,13 @@ export default function SpectralRadarWorkbench() {
             </p>
             <div className="space-y-3">
               {[
-                { key: 'vvDb' as const, label: 'σ⁰ VV (Co-Pol)' },
-                { key: 'vhDb' as const, label: 'σ⁰ VH (Cross-Pol)' },
+                { key: 'vvDb' as const, label: 'σ⁰ VV (Co-Pol)', min: -24, max: -2 },
+                {
+                  key: 'vhDb' as const,
+                  label: `σ⁰ VH (≤ ${(bands.vvDb - 1.0).toFixed(1)} dB)`,
+                  min: -28,
+                  max: Number((bands.vvDb - 1.0).toFixed(1)),
+                },
               ].map((ctrl) => (
                 <div key={ctrl.key} className="grid grid-cols-12 items-center gap-2 text-xs">
                   <label className="col-span-5 font-semibold text-[#0F172A] dark:text-[#E2E8F0]">
@@ -196,8 +219,8 @@ export default function SpectralRadarWorkbench() {
                   </label>
                   <input
                     type="range"
-                    min="-28"
-                    max="-2"
+                    min={ctrl.min}
+                    max={ctrl.max}
                     step="0.1"
                     value={bands[ctrl.key]}
                     onChange={(e) => setBand(ctrl.key, Number(e.target.value))}
@@ -205,12 +228,12 @@ export default function SpectralRadarWorkbench() {
                   />
                   <input
                     type="number"
-                    min="-28"
-                    max="-2"
+                    min={ctrl.min}
+                    max={ctrl.max}
                     step="0.1"
                     value={bands[ctrl.key]}
                     onChange={(e) =>
-                      setBand(ctrl.key, Math.min(-2, Math.max(-28, Number(e.target.value) || -15)))
+                      setBand(ctrl.key, Math.min(ctrl.max, Math.max(ctrl.min, Number(e.target.value) || ctrl.min)))
                     }
                     className="col-span-2 rounded border border-[#CBD5E1] bg-[#FFFFFF] px-1.5 py-0.5 text-center font-mono text-[11px] font-bold text-[#0F172A] dark:border-[#334155] dark:bg-[#111827] dark:text-[#F1F5F9]"
                   />
@@ -266,7 +289,7 @@ export default function SpectralRadarWorkbench() {
           {/* Radar Output Cards */}
           <div>
             <p className="mb-2 text-[11px] font-extrabold uppercase tracking-wider text-[#0F2A4A] dark:text-[#38BDF8]">
-              Linear Power Domain Radar Outputs (Mandal et al., 2020)
+              Dual-Pol RVI (GRD RVI4 Proxy, inspired by Mandal et al., 2020)
             </p>
             <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 text-xs font-mono">
               <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-2.5 dark:border-[#1E293B] dark:bg-[#0B1120]">
@@ -295,13 +318,23 @@ export default function SpectralRadarWorkbench() {
               </div>
               <div className="rounded-xl border border-[#15803D]/30 bg-[#F0FDF4] p-2.5 dark:border-[#22C55E]/35 dark:bg-[#052E16]/50">
                 <span className="block font-sans text-[10px] font-semibold text-[#15803D] dark:text-[#86EFAC]">
-                  DpRVI
+                  GRD RVI4 [0–1]
                 </span>
                 <span className="text-sm font-extrabold text-[#15803D] dark:text-[#86EFAC]">
                   {results.radar.rvi.toFixed(3)}
                 </span>
               </div>
             </div>
+            {results.radar.crossPolSaturated && (
+              <div className="mt-2 rounded-lg border border-[#D97706]/45 bg-[#FFFBEB] px-3 py-1.5 text-[11px] font-semibold text-[#B45309] dark:border-[#F59E0B]/40 dark:bg-[#451A03]/55 dark:text-[#FCD34D]">
+                Cross-pol saturation reached (VH − VV = {results.radar.crossPolDiffDb} dB &gt; −4.77 dB):
+                GRD RVI4 clamped to 1.000 (raw {results.radar.rawRvi4.toFixed(3)}). True SLC DpRVI (1 − m·β) is strictly bounded in [0, 1].
+              </div>
+            )}
+            <p className="mt-1.5 text-[10px] text-[#475569] dark:text-[#94A3B8]">
+              Note: True SLC DpRVI (1 − m·β) requires complex C2 covariance and is strictly bounded in [0, 1].
+              GRD RVI4 = 4·VH_lin/(VV_lin + VH_lin) is displayed clamped to [0, 1].
+            </p>
           </div>
 
           {/* Scattering Mechanism Interpretation */}

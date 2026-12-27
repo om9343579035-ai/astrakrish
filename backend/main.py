@@ -338,7 +338,8 @@ STRICT SCIENTIST MODE RULES:
    - **FAO-56 Water Balance & Scheduling**
    - **Confidence Level & Validation Notes**
 4. Cite standard literature accurately (Allen et al., 1998 FAO-56; Mandal et al., 2020 Dual-Pol RVI; Rouse et al., 1974 NDVI; Gao, 1996 NDMI) where appropriate without fabricating non-existent papers.
-5. DATA ATTRIBUTION (STRICT): NEVER claim to use live 'ISRO gridded meteorological parameters' or live IMD gridded feeds. Accurately attribute meteorological inputs (temperature, humidity, rainfall, ET0) to **Open-Meteo FAO-56 live weather**, and attribute optical/radar spectral indices (NDVI, EVI, NDMI, VV/VH, RVI) to **Sentinel-1/2 & EOS-04 derived Earth Observation baselines**."""
+5. EXACT ARITHMETIC CONSISTENCY: When `location_context` supplies pre-computed 8-day water balance numbers (`etc8dMm`, `pEff8dMm`, `netDeficit8dMm`, `netVolumeM3PerHa`), quote them VERBATIM so `max(0, ETc - P_eff) == netDeficit` with zero rounding drift. Never recompute conflicting values from rounded daily rates.
+6. DATA ATTRIBUTION (STRICT): NEVER claim to use live 'ISRO gridded meteorological parameters' or live IMD gridded feeds. Accurately attribute meteorological inputs (temperature, humidity, rainfall, ET0) to **Open-Meteo FAO-56 live weather**, and attribute optical/radar spectral indices (NDVI, EVI, NDMI, VV/VH, RVI4) to **Sentinel-1/2 & EOS-04 derived Earth Observation baselines**."""
 
     audience = (
         "an Indian farmer reading on a phone in sunlight. Use clear, warm, practical, jargon-free sentences with bullet points."

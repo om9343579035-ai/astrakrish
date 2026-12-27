@@ -23,6 +23,10 @@ export interface SharedLocationContext {
   rainProb48h?: number;
   rain8dMm?: number;
   deficit8dMm?: number;
+  etc8dMm?: number;
+  pEff8dMm?: number;
+  netDeficit8dMm?: number;
+  netVolumeM3PerHa?: number;
   ndvi?: number;
   smi?: number;
 }
