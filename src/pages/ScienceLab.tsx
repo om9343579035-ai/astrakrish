@@ -1,13 +1,19 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { FlaskConical, BarChart3, BookOpen } from 'lucide-react';
 import Analytics from './Analytics';
 import Methodology from './Methodology';
 import DataProvenanceDrawer from '../components/DataProvenanceDrawer';
+import { useAppMode } from '../context/ModeContext';
 
 type LabTab = 'analytics' | 'methodology';
 
 export default function ScienceLab() {
   const [tab, setTab] = useState<LabTab>('analytics');
+  const { setMode } = useAppMode();
+
+  useEffect(() => {
+    setMode('scientist');
+  }, [setMode]);
 
   return (
     <div>

@@ -234,6 +234,7 @@ export default function Dashboard() {
   const { language, meta, setLanguage, t } = useLanguage();
   const { isAuthenticated, updatePreferences } = useAuth();
   const {
+    location,
     updateLocation,
     recentSearches,
     addRecentSearch,
@@ -245,15 +246,46 @@ export default function Dashboard() {
   } = useActiveLocation();
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const [selectedField, setSelectedField] = useState<PilotField | null>(PILOT_FIELDS[0]);
-  const [activeLocation, setActiveLocation] = useState<ActiveMapLocation>({
-    label: PILOT_FIELDS[0].name,
-    sublabel: PILOT_FIELDS[0].canalZone,
-    lat: PILOT_FIELDS[0].center[0],
-    lon: PILOT_FIELDS[0].center[1],
-    zoom: 13,
-    isPilotField: true,
-    cloudCoverPct: PILOT_FIELDS[0].cloudCoverPct,
+  const [selectedField, setSelectedField] = useState<PilotField | null>(() => {
+    const match = PILOT_FIELDS.find(
+      (f) =>
+        f.name.toLowerCase() === location.name.toLowerCase() ||
+        (Math.abs(f.center[0] - location.lat) < 0.005 &&
+          Math.abs(f.center[1] - location.lon) < 0.005)
+    );
+    return match ?? null;
+  });
+  const [activeLocation, setActiveLocation] = useState<ActiveMapLocation>(() => {
+    const match = PILOT_FIELDS.find(
+      (f) =>
+        f.name.toLowerCase() === location.name.toLowerCase() ||
+        (Math.abs(f.center[0] - location.lat) < 0.005 &&
+          Math.abs(f.center[1] - location.lon) < 0.005)
+    );
+    if (match) {
+      return {
+        label: match.name,
+        sublabel: match.canalZone,
+        lat: match.center[0],
+        lon: match.center[1],
+        zoom: 13,
+        isPilotField: true,
+        cloudCoverPct: match.cloudCoverPct,
+      };
+    }
+    const cleanSublabel = [location.district, location.state, 'India']
+      .filter((part): part is string => Boolean(part && part !== 'All India'))
+      .filter((val, idx, arr) => arr.indexOf(val) === idx)
+      .join(', ');
+    return {
+      label: location.name,
+      sublabel: cleanSublabel || location.state || 'India',
+      lat: location.lat,
+      lon: location.lon,
+      zoom: 11,
+      isPilotField: false,
+      cloudCoverPct: location.rainProb48h ?? 35,
+    };
   });
 
   const [searchText, setSearchText] = useState('');

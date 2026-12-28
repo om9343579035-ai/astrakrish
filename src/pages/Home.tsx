@@ -428,6 +428,7 @@ export default function Home() {
         </div>
         <Link
           to="/science"
+          onClick={() => setMode('scientist')}
           className="inline-flex items-center gap-2 rounded-xl border border-[#0F2A4A]/20 bg-[#F8FAFC] px-4 py-2.5 text-xs font-bold text-[#0F2A4A] transition hover:bg-[#0F2A4A] hover:text-white dark:border-[#38BDF8]/30 dark:bg-[#0B1120] dark:text-[#38BDF8] dark:hover:bg-[#38BDF8] dark:hover:text-[#0B1120]"
         >
           <span>{t('homeExploreLab')}</span>

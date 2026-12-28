@@ -137,6 +137,39 @@ interface BigDataCloudResponse {
   };
 }
 
+const PHONETIC_RULES: Array<[string, string]> = [
+  ['dh', 'rh'],
+  ['rh', 'dh'],
+  ['ee', 'i'],
+  ['oo', 'u'],
+  ['ph', 'f'],
+  ['f', 'ph'],
+  ['v', 'w'],
+  ['w', 'v'],
+];
+
+function generatePhoneticVariants(query: string, maxVariants = 4): string[] {
+  const lower = query.trim().toLowerCase();
+  if (lower.length < 3 || /^\d{6}$/.test(lower)) return [];
+  const seen = new Set<string>([lower]);
+  const variants: string[] = [];
+  for (const [src, dst] of PHONETIC_RULES) {
+    if (lower.includes(src)) {
+      const cand = lower.replaceAll(src, dst);
+      if (!seen.has(cand)) {
+        seen.add(cand);
+        variants.push(cand);
+        if (variants.length >= maxVariants) return variants;
+      }
+    }
+  }
+  const norm = lower.replaceAll('ee', 'i').replaceAll('oo', 'u');
+  if (!seen.has(norm) && variants.length < maxVariants) {
+    variants.push(norm);
+  }
+  return variants;
+}
+
 export async function searchIndiaLocations(query: string): Promise<GeocodedPlace[]> {
   const trimmed = query.trim();
   if (!trimmed) return POPULAR_INDIA_LOCATIONS;
@@ -171,47 +204,56 @@ export async function searchIndiaLocations(query: string): Promise<GeocodedPlace
     // Fall through to client-side fallback when backend is offline
   }
 
-  // 2. Client-side fallback: Open-Meteo Geocoding API (IN)
-  try {
+  // 2. Client-side fallback: Open-Meteo Geocoding API (IN) with phonetic retry on 0 results
+  const fetchOpenMeteoIndian = async (term: string): Promise<GeocodedPlace[]> => {
     const res = await fetch(
-      `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(trimmed)}&count=8&language=en&format=json`
+      `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(term)}&count=8&language=en&format=json`
     );
-    if (res.ok) {
-      const data = (await res.json()) as {
-        results?: Array<{
-          name: string;
-          admin1?: string;
-          admin2?: string;
-          country_code?: string;
-          latitude: number;
-          longitude: number;
-        }>;
-      };
-      const indian = (data.results ?? []).filter(
-        (item) => (item.country_code || '').toUpperCase() === 'IN'
-      );
-      if (indian.length > 0) {
-        return indian.slice(0, 6).map((item) => ({
-          name: item.name,
-          displayName: [item.name, item.admin2, item.admin1, 'India'].filter(Boolean).join(', '),
-          district: item.admin2 ?? '',
-          state: item.admin1 ?? 'India',
-          lat: item.latitude,
-          lon: item.longitude,
-          source: 'Open-Meteo',
-        }));
-      }
+    if (!res.ok) return [];
+    const data = (await res.json()) as {
+      results?: Array<{
+        name: string;
+        admin1?: string;
+        admin2?: string;
+        country_code?: string;
+        latitude: number;
+        longitude: number;
+      }>;
+    };
+    const indian = (data.results ?? []).filter(
+      (item) => (item.country_code || '').toUpperCase() === 'IN'
+    );
+    return indian.slice(0, 6).map((item) => ({
+      name: item.name,
+      displayName: [item.name, item.admin2, item.admin1, 'India'].filter(Boolean).join(', '),
+      district: item.admin2 ?? '',
+      state: item.admin1 ?? 'India',
+      lat: item.latitude,
+      lon: item.longitude,
+      source: 'Open-Meteo' as const,
+    }));
+  };
+
+  try {
+    const primary = await fetchOpenMeteoIndian(trimmed);
+    if (primary.length > 0) return primary;
+
+    for (const variant of generatePhoneticVariants(trimmed)) {
+      const retry = await fetchOpenMeteoIndian(variant);
+      if (retry.length > 0) return retry;
     }
   } catch {
     // Fall through to built-in list
   }
 
-  const lower = trimmed.toLowerCase();
-  return EXTRA_INDIA_FALLBACK.filter(
-    (loc) =>
-      loc.name.toLowerCase().includes(lower) ||
-      loc.displayName.toLowerCase().includes(lower) ||
-      loc.state.toLowerCase().includes(lower)
+  const candidateTerms = [trimmed.toLowerCase(), ...generatePhoneticVariants(trimmed)];
+  return EXTRA_INDIA_FALLBACK.filter((loc) =>
+    candidateTerms.some(
+      (term) =>
+        loc.name.toLowerCase().includes(term) ||
+        loc.displayName.toLowerCase().includes(term) ||
+        loc.state.toLowerCase().includes(term)
+    )
   );
 }
 

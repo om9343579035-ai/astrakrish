@@ -317,17 +317,24 @@ export default function Analytics() {
       {/* ML Validation Benchmark & Confusion Matrix */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         <div className="rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-5 shadow-sm lg:col-span-7 dark:border-[#1E293B] dark:bg-[#111827]">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
             <div>
               <h3 className="flex items-center gap-2 text-sm font-bold text-[#0F2A4A] dark:text-[#38BDF8]">
-                <Cpu className="h-4 w-4 text-[#15803D] dark:text-[#22C55E]" />
-                Crop Classification Model Benchmark (ISRO Target: &gt;85%)
+                <Cpu className="h-4 w-4 shrink-0 text-[#15803D] dark:text-[#22C55E]" />
+                Published Literature Reference Benchmarks (ISRO-SAC / Sentinel-1+2 Studies — Target ML Architecture)
               </h3>
-              <p className="text-xs text-[#475569] dark:text-[#94A3B8]">{MODEL_VALIDATION.studyArea}</p>
+              <p className="mt-0.5 text-xs text-[#475569] dark:text-[#94A3B8]">
+                Reference metrics from published SAR–optical fusion studies ({MODEL_VALIDATION.studyArea}) — target architecture, not locally trained production model weights.
+              </p>
             </div>
-            <span className="inline-flex items-center gap-1 rounded-full border border-[#D97706]/30 bg-[#FFFBEB] px-3 py-1 text-xs font-bold text-[#B45309] dark:border-[#F59E0B]/40 dark:bg-[#451A03]/50 dark:text-[#FCD34D]">
-              <Award className="h-3.5 w-3.5" /> Best: 91.2% • κ = 0.88
-            </span>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="inline-flex items-center gap-1 rounded-full border border-[#0F2A4A]/20 bg-[#F8FAFC] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-[#0F2A4A] dark:border-[#38BDF8]/30 dark:bg-[#0B1120] dark:text-[#38BDF8]">
+                Literature Reference
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-full border border-[#D97706]/30 bg-[#FFFBEB] px-3 py-1 text-xs font-bold text-[#B45309] dark:border-[#F59E0B]/40 dark:bg-[#451A03]/50 dark:text-[#FCD34D]">
+                <Award className="h-3.5 w-3.5" /> Ref Best: 91.2% • κ = 0.88
+              </span>
+            </div>
           </div>
 
           <div className="h-56 w-full">
@@ -368,12 +375,17 @@ export default function Analytics() {
 
         {/* Confusion Matrix */}
         <div className="rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-5 shadow-sm lg:col-span-5 dark:border-[#1E293B] dark:bg-[#111827]">
-          <h3 className="flex items-center gap-2 text-sm font-bold text-[#0F2A4A] dark:text-[#38BDF8]">
-            <Layers className="h-4 w-4 text-[#15803D] dark:text-[#22C55E]" />
-            Pilot Validation Confusion Matrix (%)
-          </h3>
+          <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
+            <h3 className="flex items-center gap-2 text-sm font-bold text-[#0F2A4A] dark:text-[#38BDF8]">
+              <Layers className="h-4 w-4 shrink-0 text-[#15803D] dark:text-[#22C55E]" />
+              Literature Reference Confusion Matrix (%)
+            </h3>
+            <span className="rounded-full border border-[#0F2A4A]/20 bg-[#F8FAFC] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#0F2A4A] dark:border-[#38BDF8]/30 dark:bg-[#0B1120] dark:text-[#38BDF8]">
+              Target Model Ref
+            </span>
+          </div>
           <p className="mb-3 text-xs text-[#475569] dark:text-[#94A3B8]">
-            Row = Ground Truth Crop, Column = Fusion Model Prediction (Temporal CNN-LSTM).
+            Illustrative published benchmark (Row = Ground Truth Crop, Column = Target Temporal CNN-LSTM Fusion Prediction) — not locally trained production weights.
           </p>
 
           <div className="overflow-x-auto">

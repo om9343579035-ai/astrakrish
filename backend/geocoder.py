@@ -318,6 +318,39 @@ def _extract_requested_state(query: str) -> tuple[str, Optional[str]]:
     return query.strip(), None
 
 
+_PHONETIC_RULES: List[Tuple[str, str]] = [
+    ("dh", "rh"),
+    ("rh", "dh"),
+    ("ee", "i"),
+    ("oo", "u"),
+    ("ph", "f"),
+    ("f", "ph"),
+    ("v", "w"),
+    ("w", "v"),
+]
+
+
+def _generate_phonetic_variants(query: str, max_variants: int = 4) -> List[str]:
+    """Generate common Indian phonetic spelling variants (e.g. sitamadhi -> sitamarhi)."""
+    lower = query.strip().lower()
+    if len(lower) < 3 or PINCODE_PATTERN.match(lower):
+        return []
+    seen = {lower}
+    variants: List[str] = []
+    for src, dst in _PHONETIC_RULES:
+        if src in lower:
+            cand = lower.replace(src, dst)
+            if cand not in seen:
+                seen.add(cand)
+                variants.append(cand)
+                if len(variants) >= max_variants:
+                    return variants
+    norm = lower.replace("ee", "i").replace("oo", "u")
+    if norm not in seen and len(variants) < max_variants:
+        variants.append(norm)
+    return variants
+
+
 def _matches_state(item: Dict[str, Any], target_state: str) -> bool:
     item_state = str(item.get("state") or "").lower()
     display = str(item.get("displayName") or "").lower()
@@ -386,6 +419,28 @@ async def search_india(query: str) -> List[Dict[str, Any]]:
             deduped = _deduplicate_places(state_matches, max_results=6)
         else:
             deduped = _deduplicate_places(combined, max_results=6)
+
+        # Phonetic/fuzzy retry ONLY when primary search returned 0 results (e.g. sitamadhi -> sitamarhi)
+        if not deduped and not pincode_meta:
+            for variant in _generate_phonetic_variants(effective_query):
+                var_om, var_ph = await asyncio.gather(
+                    _fetch_open_meteo(client, variant),
+                    _fetch_photon(
+                        client, f"{variant} {requested_state}".strip() if requested_state else variant
+                    ),
+                )
+                var_combined = [*var_om, *var_ph]
+                if not var_combined:
+                    var_nom = await _fetch_nominatim(
+                        client, f"{variant} {requested_state}".strip() if requested_state else variant
+                    )
+                    var_combined.extend(var_nom)
+                if requested_state:
+                    var_combined = [i for i in var_combined if _matches_state(i, requested_state)]
+                var_deduped = _deduplicate_places(var_combined, max_results=6)
+                if var_deduped:
+                    deduped = var_deduped
+                    break
 
         # Enrich pincode matches with exact Post Office / District / State metadata
         if pincode_meta and deduped:
