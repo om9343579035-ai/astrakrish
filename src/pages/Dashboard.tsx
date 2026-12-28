@@ -279,7 +279,13 @@ export default function Dashboard() {
   const [curtainEnabled, setCurtainEnabled] = useState<boolean>(false);
   const [indiaBoundsToast, setIndiaBoundsToast] = useState<string | null>(null);
   const [searchMessage, setSearchMessage] = useState<string | null>(null);
-  const [waterData, setWaterData] = useState<IrrigationSummary | null>(null);
+  const [waterState, setWaterState] = useState<{
+    key: string;
+    data: IrrigationSummary;
+  } | null>(null);
+  const activeKc = selectedField ? selectedField.kc : 0.95;
+  const activeWeatherKey = `${activeLocation.lat.toFixed(4)},${activeLocation.lon.toFixed(4)},${activeKc}`;
+  const waterData = waterState?.key === activeWeatherKey ? waterState.data : null;
   const [loadingWeather, setLoadingWeather] = useState<boolean>(false);
   const [geocodingPin, setGeocodingPin] = useState<boolean>(false);
 
@@ -514,7 +520,7 @@ export default function Dashboard() {
   const loadWeather = useCallback(async (lat: number, lon: number, kc: number, smi: number) => {
     setLoadingWeather(true);
     const data = await fetch8DayWaterBalance(lat, lon, kc, smi);
-    setWaterData(data);
+    setWaterState({ key: `${lat.toFixed(4)},${lon.toFixed(4)},${kc}`, data });
     setLoadingWeather(false);
   }, []);
 
@@ -591,21 +597,23 @@ export default function Dashboard() {
   }, [activeLocation, detectedStateName, waterData, telemetry.ndvi, telemetry.smi, updateLocation]);
 
   useEffect(() => {
-    const kc = selectedField ? selectedField.kc : 0.95;
     const smi = selectedField
       ? selectedField.smi
       : deriveBaselineTelemetry(activeLocation.lat, activeLocation.lon, 25).smi;
+    const reqKey = activeWeatherKey;
     let cancelled = false;
-    void fetch8DayWaterBalance(activeLocation.lat, activeLocation.lon, kc, smi).then((data) => {
-      if (!cancelled) {
-        setWaterData(data);
-        setLoadingWeather(false);
+    void fetch8DayWaterBalance(activeLocation.lat, activeLocation.lon, activeKc, smi).then(
+      (data) => {
+        if (!cancelled) {
+          setWaterState({ key: reqKey, data });
+          setLoadingWeather(false);
+        }
       }
-    });
+    );
     return () => {
       cancelled = true;
     };
-  }, [activeLocation.lat, activeLocation.lon, selectedField]);
+  }, [activeLocation.lat, activeLocation.lon, activeKc, activeWeatherKey, selectedField]);
 
   // Handle query params from Home search bar (?q=...&lat=...&lon=...)
   useEffect(() => {
@@ -800,7 +808,7 @@ export default function Dashboard() {
     const payload = {
       platform: 'ASTRAKRISH — Indian Agri-Tech & ISRO Earth Observation Platform',
       generatedAt: new Date().toISOString(),
-      author: 'Engineered by Hariom Gupta • B.Tech CSE (AIML), LNCTE Bhopal',
+      author: 'Engineered by Hariom Gupta • B.Tech AIML, LNCTE Bhopal',
       mode: isScientist ? 'Scientist Mode' : 'Farmer Mode',
       location: {
         name: activeLocation.label,
@@ -955,7 +963,7 @@ export default function Dashboard() {
             total_8d_rain_mm: waterData?.totalRainMm ?? null,
             net_8d_deficit_mm: waterData?.netDeficitMm ?? null,
             generated_at: new Date().toISOString(),
-            attribution: 'Engineered by Hariom Gupta • B.Tech CSE (AIML), LNCTE Bhopal',
+            attribution: 'Engineered by Hariom Gupta • B.Tech AIML, LNCTE Bhopal',
           },
         },
       ],
@@ -2521,7 +2529,16 @@ export default function Dashboard() {
           </div>
         </div>
         <div className="lg:col-span-4">
-          <CarbonCreditEstimator compact defaultAreaAcres={selectedField ? Number((selectedField.areaHa * 2.471).toFixed(1)) : 2.5} />
+          <CarbonCreditEstimator
+            compact
+            defaultAreaAcres={
+              drawPoints.length >= 3
+                ? Number(measuredAcres)
+                : selectedField
+                  ? Number((selectedField.areaHa * 2.471).toFixed(1))
+                  : 2.5
+            }
+          />
         </div>
       </div>
 

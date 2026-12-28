@@ -531,10 +531,28 @@ export default function Doctor() {
   const consumedQueryRef = useRef(false);
 
   const [initialStore] = useState<{ sessions: ChatSession[]; activeId: string }>(() => {
-    const loaded = loadSavedSessions(location.name, location.state, mode);
+    const rawLoaded = loadSavedSessions(location.name, location.state, mode);
+    // Deduplicate any leftover empty "New EO Research Thread" / blank sessions per mode
+    const seenEmptyByMode: Record<'farmer' | 'scientist', boolean> = {
+      farmer: false,
+      scientist: false,
+    };
+    const loaded = rawLoaded.filter((s) => {
+      const m = inferSessionMode(s);
+      const hasUserMsg = s.messages.some((msg) => msg.sender === 'user');
+      if (hasUserMsg) return true;
+      if (seenEmptyByMode[m]) return false;
+      seenEmptyByMode[m] = true;
+      return true;
+    });
+
     const hasCropHandoff = Boolean(searchParams.get('crop'));
-    const matching = loaded.filter((s) => (s.sessionMode ?? 'farmer') === mode);
+    const matching = loaded.filter((s) => inferSessionMode(s) === mode);
     if (hasCropHandoff && mode === 'scientist') {
+      const existingEmpty = matching.find((s) => !s.messages.some((m) => m.sender === 'user'));
+      if (existingEmpty) {
+        return { sessions: loaded, activeId: existingEmpty.id };
+      }
       const fresh = createNewSession(location.name, location.state, 'scientist');
       return { sessions: [fresh, ...loaded], activeId: fresh.id };
     }
