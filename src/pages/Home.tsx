@@ -17,6 +17,8 @@ import {
   Pin,
   X,
   Loader2,
+  Mic,
+  MicOff,
 } from 'lucide-react';
 import { useAppMode } from '../context/ModeContext';
 import { useActiveLocation } from '../context/LocationContext';
@@ -37,10 +39,90 @@ export default function Home() {
   const debounceRef = useRef<number | null>(null);
 
   const navigate = useNavigate();
-  const { setMode } = useAppMode();
-  const { t } = useLanguage();
+  const { isFarmer, setMode } = useAppMode();
+  const { t, meta, language } = useLanguage();
   const { recentSearches, addRecentSearch, removeRecentSearch, clearRecentSearches } =
     useActiveLocation();
+  const [voiceListening, setVoiceListening] = useState(false);
+  const [voiceNote, setVoiceNote] = useState<string | null>(null);
+  const recognitionRef = useRef<{ stop: () => void } | null>(null);
+
+  useEffect(() => {
+    return () => {
+      recognitionRef.current?.stop();
+    };
+  }, []);
+
+  const handleKrishiVaani = () => {
+    setVoiceNote(null);
+    if (voiceListening) {
+      recognitionRef.current?.stop();
+      setVoiceListening(false);
+      return;
+    }
+
+    type SpeechRecognitionLike = {
+      lang: string;
+      interimResults: boolean;
+      maxAlternatives: number;
+      onresult: ((ev: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+      onerror: ((ev: { error?: string }) => void) | null;
+      onend: (() => void) | null;
+      start: () => void;
+      stop: () => void;
+    };
+    const win = window as unknown as {
+      SpeechRecognition?: new () => SpeechRecognitionLike;
+      webkitSpeechRecognition?: new () => SpeechRecognitionLike;
+    };
+    const SpeechRec = win.SpeechRecognition || win.webkitSpeechRecognition;
+
+    if (!SpeechRec) {
+      setVoiceNote(
+        language === 'hi'
+          ? 'इस ब्राउज़र में माइक वॉइस सपोर्ट उपलब्ध नहीं है — कृपया Chrome उपयोग करें या Crop Doctor में टाइप करें।'
+          : language === 'hinglish'
+            ? 'Is browser mein mic voice support nahi hai — Chrome use karein ya Crop Doctor mein type karein.'
+            : 'Voice recognition is not supported in this browser — please use Chrome or type your question in Crop Doctor.'
+      );
+      return;
+    }
+
+    try {
+      const rec = new SpeechRec();
+      rec.lang = meta.speechLocale || 'hi-IN';
+      rec.interimResults = false;
+      rec.maxAlternatives = 1;
+      recognitionRef.current = rec;
+      setVoiceListening(true);
+
+      rec.onresult = (event) => {
+        const transcript = event.results?.[0]?.[0]?.transcript?.trim() ?? '';
+        setVoiceListening(false);
+        if (transcript) {
+          setMode('farmer');
+          navigate(`/doctor?q=${encodeURIComponent(transcript)}`);
+        } else {
+          setVoiceNote('No speech detected. Please tap the mic and speak again.');
+        }
+      };
+      rec.onerror = (event) => {
+        setVoiceListening(false);
+        setVoiceNote(
+          event.error === 'not-allowed'
+            ? 'Microphone permission denied. Please allow mic access in browser settings.'
+            : 'Could not capture voice clearly. Please try again or type in Crop Doctor.'
+        );
+      };
+      rec.onend = () => {
+        setVoiceListening(false);
+      };
+      rec.start();
+    } catch {
+      setVoiceListening(false);
+      setVoiceNote('Could not start microphone. Please type your question in Crop Doctor.');
+    }
+  };
 
   useEffect(() => {
     const trimmed = searchQuery.trim();
@@ -177,6 +259,41 @@ export default function Home() {
               <p className="mt-2 rounded-lg border border-[#D97706]/35 bg-[#FFFBEB] px-3 py-1.5 text-xs font-semibold text-[#B45309] dark:border-[#F59E0B]/40 dark:bg-[#451A03]/50 dark:text-[#FCD34D]">
                 {searchError}
               </p>
+            )}
+
+            {/* Krishi Vaani Voice-First Button (Farmer Mode) */}
+            {isFarmer && (
+              <div className="mt-3 flex flex-col items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={handleKrishiVaani}
+                  className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-extrabold shadow-sm transition ${
+                    voiceListening
+                      ? 'animate-pulse border-[#DC2626] bg-[#DC2626] text-white'
+                      : 'border-[#15803D]/35 bg-[#F0FDF4] text-[#15803D] hover:bg-[#15803D] hover:text-white dark:border-[#22C55E]/40 dark:bg-[#052E16]/60 dark:text-[#86EFAC] dark:hover:bg-[#22C55E] dark:hover:text-[#0B1120]'
+                  }`}
+                >
+                  {voiceListening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+                  <span>
+                    {voiceListening
+                      ? language === 'hi'
+                        ? 'सुन रहे हैं... अब बोलें (रोकने के लिए दबाएँ)'
+                        : language === 'hinglish'
+                          ? 'Sun rahe hain... boliye (rokne ke liye dabayein)'
+                          : 'Listening… speak now (tap to stop)'
+                      : language === 'hi'
+                        ? 'कृषि वाणी (बोलकर पूछें)'
+                        : language === 'hinglish'
+                          ? 'Krishi Vaani (Bolkar Poochein)'
+                          : 'Krishi Vaani (Ask by Voice)'}
+                  </span>
+                </button>
+                {voiceNote && (
+                  <p className="max-w-lg text-center text-[11px] font-semibold text-[#B45309] dark:text-[#FCD34D]">
+                    {voiceNote}
+                  </p>
+                )}
+              </div>
             )}
 
             {showDropdown && displayedResults.length > 0 && (

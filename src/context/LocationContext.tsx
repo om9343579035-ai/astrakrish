@@ -27,6 +27,7 @@ export interface SharedLocationContext {
   pEff8dMm?: number;
   netDeficit8dMm?: number;
   netVolumeM3PerHa?: number;
+  drawnAreaHa?: number;
   ndvi?: number;
   smi?: number;
 }

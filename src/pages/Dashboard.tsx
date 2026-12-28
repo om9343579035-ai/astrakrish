@@ -68,6 +68,8 @@ import { computeSolarAndOverpass } from '../utils/solarGeometry';
 import CarbonCreditEstimator from '../components/CarbonCreditEstimator';
 import DataProvenanceDrawer from '../components/DataProvenanceDrawer';
 import AgronomicPhysicsPanel from '../components/AgronomicPhysicsPanel';
+import DiseaseRiskPanel from '../components/DiseaseRiskPanel';
+import PrintableDossier from '../components/PrintableDossier';
 import { computeDualPolRadarMetrics } from '../utils/radarPhysics';
 import {
   computeGeodesicAreaM2,
@@ -624,10 +626,11 @@ export default function Dashboard() {
       pEff8dMm: exactWb?.pEffRoundedMm,
       netDeficit8dMm: exactWb?.netDepthMm,
       netVolumeM3PerHa: exactWb?.volumeM3PerHa,
+      drawnAreaHa: drawPoints.length >= 3 && measuredAreaM2 > 0 ? Number((measuredAreaM2 / 10000).toFixed(2)) : undefined,
       ndvi: telemetry.ndvi,
       smi: telemetry.smi,
     });
-  }, [activeLocation, detectedStateName, waterData, telemetry.ndvi, telemetry.smi, updateLocation]);
+  }, [activeLocation, detectedStateName, waterData, drawPoints.length, measuredAreaM2, telemetry.ndvi, telemetry.smi, updateLocation]);
 
   useEffect(() => {
     const smi = selectedField
@@ -1336,9 +1339,48 @@ export default function Dashboard() {
     </div>
   ) : null;
 
+  const dossierRadar = useMemo(
+    () => computeDualPolRadarMetrics(telemetry.sarVvDb, telemetry.sarVhDb),
+    [telemetry.sarVvDb, telemetry.sarVhDb]
+  );
+
+  const printableTelemetry = useMemo(
+    () => ({
+      ndvi: telemetry.ndvi,
+      evi: telemetry.evi,
+      ndmi: telemetry.ndmi,
+      vvDb: telemetry.sarVvDb,
+      vhDb: telemetry.sarVhDb,
+      vvLin: dossierRadar.sigmaVvLin,
+      vhLin: dossierRadar.sigmaVhLin,
+      vhMinusVvDb: dossierRadar.crossPolDiffDb,
+      vhVvLinearRatio: dossierRadar.linearVhVvRatio,
+      rvi: dossierRadar.rvi,
+      smi: telemetry.smi,
+      vci: telemetry.vci,
+      stressLevel: telemetry.stressLevel,
+    }),
+    [telemetry, dossierRadar]
+  );
+
   if (isFarmer) {
     return (
-      <div className="mx-auto max-w-7xl space-y-5 px-4 py-6">
+      <div className="mx-auto max-w-7xl px-4 py-6">
+        <PrintableDossier
+          mode="farmer"
+          locationLabel={activeLocation.label}
+          sublabel={activeLocation.sublabel}
+          stateName={detectedStateName}
+          lat={activeLocation.lat}
+          lon={activeLocation.lon}
+          waterData={waterData}
+          areaM2={measuredAreaM2}
+          perimeterM={measuredPerimeterM}
+          vertexCount={drawPoints.length}
+          telemetry={printableTelemetry}
+          vpdKpa={stressFactors.vpd}
+        />
+        <div className="space-y-5 print:hidden">
         {stateSuggestionBanner}
         {/* Friendly Farmer Header */}
         <div className="rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-5 shadow-sm dark:border-[#1E293B] dark:bg-[#111827]">
@@ -1349,6 +1391,14 @@ export default function Dashboard() {
                   {t('farmerModeTag')}
                 </span>
                 {pinButton}
+                <button
+                  type="button"
+                  onClick={handlePrintReport}
+                  className="no-print inline-flex items-center gap-1 rounded-full border border-[#0F2A4A]/25 bg-[#F8FAFC] px-2.5 py-1 text-[11px] font-bold text-[#0F2A4A] transition hover:bg-[#0F2A4A] hover:text-white dark:border-[#38BDF8]/30 dark:bg-[#0B1120] dark:text-[#38BDF8]"
+                >
+                  <Printer className="h-3 w-3" />
+                  <span>Download Kisan Field Health Card (PDF)</span>
+                </button>
               </div>
               <h1 className="text-2xl font-extrabold tracking-tight text-[#0F172A] dark:text-[#F1F5F9]">
                 {activeLocation.label}
@@ -1563,6 +1613,16 @@ export default function Dashboard() {
             </div>
           )}
         </div>
+
+        {/* 5-Day Meteorological Pest & Disease Pre-Outbreak Radar (Farmer Mode) */}
+        {waterData && !loadingWeather && !geocodingPin && (
+          <DiseaseRiskPanel
+            mode="farmer"
+            daily={waterData.daily}
+            current={waterData.current}
+            locationLabel={activeLocation.label}
+          />
+        )}
 
         {/* Map + Fasal Salah */}
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
@@ -1881,6 +1941,7 @@ export default function Dashboard() {
             </button>
           </div>
         </div>
+        </div>
       </div>
     );
   }
@@ -1889,7 +1950,24 @@ export default function Dashboard() {
      SCIENTIST MODE — Distinct 3-Column ISRO GIS Workstation Frame
      ===================================================================== */
   return (
-    <div className="mx-auto max-w-[1440px] space-y-4 px-4 py-4">
+    <div className="mx-auto max-w-[1440px] px-4 py-4">
+      <PrintableDossier
+        mode="scientist"
+        locationLabel={activeLocation.label}
+        sublabel={activeLocation.sublabel}
+        stateName={detectedStateName}
+        lat={activeLocation.lat}
+        lon={activeLocation.lon}
+        activeLayerLabel={LAYER_TABS.find((tItem) => tItem.id === layerMode)?.label ?? layerMode}
+        basemapLabel={basemap}
+        waterData={waterData}
+        areaM2={measuredAreaM2}
+        perimeterM={measuredPerimeterM}
+        vertexCount={drawPoints.length}
+        telemetry={printableTelemetry}
+        vpdKpa={stressFactors.vpd}
+      />
+      <div className="space-y-4 print:hidden">
       {indiaBoundsToast && (
         <div
           role="status"
@@ -2534,8 +2612,17 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {/* Explainable Stress Attribution + Live FAO-56 Physics Panel + Data Provenance Drawer */}
+      {/* Explainable Stress Attribution + 5-Day Disease/Thermal Radar + Live FAO-56 Physics Panel + Data Provenance Drawer */}
       {explainableStressCard}
+
+      {waterData && (
+        <DiseaseRiskPanel
+          mode="scientist"
+          daily={waterData.daily}
+          current={waterData.current}
+          locationLabel={activeLocation.label}
+        />
+      )}
 
       <AgronomicPhysicsPanel waterData={waterData} locationLabel={activeLocation.label} />
 
@@ -2657,6 +2744,7 @@ export default function Dashboard() {
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 }

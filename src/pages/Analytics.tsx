@@ -21,6 +21,7 @@ import { fetch8DayWaterBalance, type IrrigationSummary } from '../services/weath
 import AgronomicPhysicsPanel from '../components/AgronomicPhysicsPanel';
 import SpectralRadarWorkbench from '../components/SpectralRadarWorkbench';
 import MultiFrequencyFleetCard from '../components/MultiFrequencyFleetCard';
+import ParaliBurnAuditor from '../components/ParaliBurnAuditor';
 
 const PHENOLOGY_STAGES: GrowthStage[] = [
   'Sowing',
@@ -438,6 +439,7 @@ export default function Analytics() {
       <AgronomicPhysicsPanel waterData={aoiWeather} locationLabel={selectedField.name} />
       <SpectralRadarWorkbench />
       <MultiFrequencyFleetCard />
+      <ParaliBurnAuditor />
     </div>
   );
 }

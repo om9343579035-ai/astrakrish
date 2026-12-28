@@ -547,7 +547,7 @@ export default function Doctor() {
       return true;
     });
 
-    const hasCropHandoff = Boolean(searchParams.get('crop'));
+    const hasCropHandoff = Boolean(searchParams.get('crop') || searchParams.get('q'));
     const matching = loaded.filter((s) => inferSessionMode(s) === mode);
     if (hasCropHandoff) {
       const existingEmpty = matching.find((s) => !s.messages.some((m) => m.sender === 'user'));
@@ -597,6 +597,8 @@ export default function Doctor() {
   const [checkingHealth, setCheckingHealth] = useState(true);
 
   const [input, setInput] = useState(() => {
+    const qParam = searchParams.get('q');
+    if (qParam && qParam.trim()) return qParam.trim();
     const crop = searchParams.get('crop');
     if (!crop) return '';
     const locParam = searchParams.get('plot') || searchParams.get('loc') || location.name;
@@ -776,7 +778,7 @@ export default function Doctor() {
   // Clear ?crop=...&plot=... query params once consumed so revisiting/switching threads never duplicates
   useEffect(() => {
     if (consumedQueryRef.current) return;
-    if (searchParams.get('crop') || searchParams.get('plot') || searchParams.get('loc')) {
+    if (searchParams.get('crop') || searchParams.get('plot') || searchParams.get('loc') || searchParams.get('q')) {
       consumedQueryRef.current = true;
       navigate('/doctor', { replace: true });
     }

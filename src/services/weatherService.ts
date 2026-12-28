@@ -7,6 +7,8 @@ export interface DailyWaterBalance {
   rainProbPct: number;
   tmaxC?: number;
   tminC?: number;
+  rhMeanPct?: number;
+  rhMaxPct?: number;
   shortwaveMjM2?: number;
 }
 
@@ -65,6 +67,8 @@ interface OpenMeteoResponse {
     precipitation_probability_max?: number[];
     temperature_2m_max?: number[];
     temperature_2m_min?: number[];
+    relative_humidity_2m_mean?: number[];
+    relative_humidity_2m_max?: number[];
     shortwave_radiation_sum?: number[];
   };
 }
@@ -78,7 +82,7 @@ export async function fetch8DayWaterBalance(
   const url =
     `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}` +
     `&current=temperature_2m,relative_humidity_2m,wind_speed_10m,precipitation,weather_code` +
-    `&daily=et0_fao_evapotranspiration,precipitation_sum,precipitation_probability_max,temperature_2m_max,temperature_2m_min,shortwave_radiation_sum` +
+    `&daily=et0_fao_evapotranspiration,precipitation_sum,precipitation_probability_max,temperature_2m_max,temperature_2m_min,relative_humidity_2m_mean,relative_humidity_2m_max,shortwave_radiation_sum` +
     `&forecast_days=8&timezone=Asia%2FKolkata`;
 
   try {
@@ -92,13 +96,18 @@ export async function fetch8DayWaterBalance(
     const probArr = json.daily?.precipitation_probability_max ?? [];
     const tmaxArr = json.daily?.temperature_2m_max ?? [];
     const tminArr = json.daily?.temperature_2m_min ?? [];
+    const rhMeanArr = json.daily?.relative_humidity_2m_mean ?? [];
+    const rhMaxArr = json.daily?.relative_humidity_2m_max ?? [];
     const radArr = json.daily?.shortwave_radiation_sum ?? [];
+    const fallbackRh = Math.round(json.current?.relative_humidity_2m ?? 52);
 
     const daily: DailyWaterBalance[] = times.map((t, i) => {
       const et0Mm = Number((et0Arr[i] ?? 3.6).toFixed(2));
       const etcMm = Number((et0Mm * kc).toFixed(2));
       const rainMm = Number((rainArr[i] ?? 0).toFixed(2));
       const deficitMm = Number(Math.max(0, etcMm - rainMm * 0.8).toFixed(2));
+      const rhMeanPct = Math.round(rhMeanArr[i] ?? fallbackRh);
+      const rhMaxPct = Math.round(rhMaxArr[i] ?? Math.min(98, rhMeanPct + 12));
       return {
         date: t.slice(5),
         et0Mm,
@@ -108,6 +117,8 @@ export async function fetch8DayWaterBalance(
         rainProbPct: probArr[i] ?? 10,
         tmaxC: Number((tmaxArr[i] ?? 31.5).toFixed(1)),
         tminC: Number((tminArr[i] ?? 18.2).toFixed(1)),
+        rhMeanPct,
+        rhMaxPct,
         shortwaveMjM2: Number((radArr[i] ?? 18.4).toFixed(1)),
       };
     });

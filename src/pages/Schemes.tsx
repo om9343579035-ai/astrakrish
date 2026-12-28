@@ -27,6 +27,7 @@ import { useLanguage } from '../context/LanguageContext';
 import { Link } from 'react-router-dom';
 import { fetch8DayWaterBalance, type IrrigationSummary } from '../services/weatherService';
 import CarbonCreditEstimator from '../components/CarbonCreditEstimator';
+import { KVK_DIRECTORY, KVK_STATES, buildKvkMapsUrl } from '../data/kvkDirectory';
 
 type SchemeTab = 'pmfby' | 'portals' | 'calculator' | 'msp' | 'carbon';
 
@@ -130,6 +131,19 @@ export default function Schemes() {
   const { language, t } = useLanguage();
   const showHi = language === 'hi' || language === 'bi';
   const [tab, setTab] = useState<SchemeTab>('pmfby');
+  const [kvkStateFilter, setKvkStateFilter] = useState<string>(() => {
+    const match = KVK_STATES.find(
+      (s) => s !== 'All States' && s.toLowerCase() === (location.state || '').toLowerCase()
+    );
+    return match ?? 'All States';
+  });
+  const filteredKvks = useMemo(
+    () =>
+      kvkStateFilter === 'All States'
+        ? KVK_DIRECTORY
+        : KVK_DIRECTORY.filter((k) => k.state === kvkStateFilter),
+    [kvkStateFilter]
+  );
   const [weather, setWeather] = useState<IrrigationSummary | null>(null);
   const [loadingWeather, setLoadingWeather] = useState(false);
 
@@ -776,6 +790,83 @@ export default function Schemes() {
               <Phone className="h-4 w-4" />
               Call 1800-180-1551
             </a>
+          </div>
+
+          {/* In-App State-Filterable ICAR KVK Directory */}
+          <div className="rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-5 shadow-sm dark:border-[#1E293B] dark:bg-[#111827]">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 className="text-base font-extrabold text-[#0F2A4A] dark:text-[#38BDF8]">
+                  In-App ICAR KVK Directory (India)
+                </h3>
+                <p className="mt-0.5 text-xs text-[#475569] dark:text-[#94A3B8]">
+                  Find district Krishi Vigyan Kendra centres across 11 major agricultural states with 1-tap Google Maps navigation from {location.name}.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  aria-label="Filter KVK by state"
+                  value={kvkStateFilter}
+                  onChange={(e) => setKvkStateFilter(e.target.value)}
+                  className="rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] px-3 py-2 text-xs font-bold text-[#0F172A] focus:border-[#15803D] focus:outline-none dark:border-[#334155] dark:bg-[#0B1120] dark:text-[#F1F5F9]"
+                >
+                  {KVK_STATES.map((st) => (
+                    <option key={st} value={st}>
+                      {st}
+                    </option>
+                  ))}
+                </select>
+                <a
+                  href="https://kvk.icar.gov.in/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#0F2A4A]/25 bg-[#F8FAFC] px-3 py-2 text-xs font-bold text-[#0F2A4A] hover:bg-[#0F2A4A] hover:text-white dark:border-[#38BDF8]/30 dark:bg-[#0B1120] dark:text-[#38BDF8]"
+                >
+                  <span>Official Portal</span>
+                  <ExternalLink className="h-3.5 w-3.5" />
+                </a>
+              </div>
+            </div>
+
+            <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+              {filteredKvks.map((kvk) => (
+                <div
+                  key={kvk.id}
+                  className="flex flex-col justify-between rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4 dark:border-[#1E293B] dark:bg-[#0B1120]"
+                >
+                  <div>
+                    <span className="inline-flex items-center rounded-md bg-[#0F2A4A]/10 px-2 py-0.5 text-[10px] font-bold text-[#0F2A4A] dark:bg-[#38BDF8]/15 dark:text-[#38BDF8]">
+                      {kvk.state} • {kvk.district}
+                    </span>
+                    <h4 className="mt-1.5 text-sm font-extrabold text-[#0F172A] dark:text-[#F1F5F9]">
+                      {kvk.name}
+                    </h4>
+                    <p className="mt-1 text-[11px] text-[#475569] dark:text-[#94A3B8]">{kvk.address}</p>
+                    <p className="mt-1 text-[10px] font-semibold text-[#15803D] dark:text-[#86EFAC]">
+                      {kvk.specialty}
+                    </p>
+                  </div>
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#E2E8F0] pt-2.5 dark:border-[#1E293B]">
+                    <a
+                      href={`tel:${kvk.helpline.replace(/-/g, '')}`}
+                      className="inline-flex items-center gap-1 text-[11px] font-bold text-[#0F2A4A] hover:underline dark:text-[#38BDF8]"
+                    >
+                      <Phone className="h-3 w-3" />
+                      {kvk.helpline}
+                    </a>
+                    <a
+                      href={buildKvkMapsUrl(kvk, location.lat, location.lon)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 rounded-lg bg-[#15803D] px-2.5 py-1.5 text-[10px] font-bold text-white hover:bg-[#166534] dark:bg-[#22C55E] dark:text-[#0B1120]"
+                    >
+                      <MapPin className="h-3 w-3" />
+                      Navigate Nearest KVK
+                    </a>
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#0F2A4A]/20 bg-[#FFFFFF] p-5 shadow-sm dark:border-[#38BDF8]/30 dark:bg-[#111827]">
