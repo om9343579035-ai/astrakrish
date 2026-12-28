@@ -1368,6 +1368,9 @@ export default function Dashboard() {
             <p className="mt-1.5 text-xs leading-relaxed text-[#0F172A] dark:text-[#E2E8F0]">
               {farmerIrrigationAdvice.sub}
             </p>
+            <p className="mt-1.5 text-[10px] font-semibold text-[#475569] dark:text-[#94A3B8]">
+              Agle 8 din ka anuman
+            </p>
           </div>
 
           {/* 2. Aaj ka Mausam */}
@@ -1391,7 +1394,7 @@ export default function Dashboard() {
                 <RefreshCw className={`h-3.5 w-3.5 ${loadingWeather ? 'animate-spin' : ''}`} />
               </button>
             </div>
-            {waterData ? (
+            {waterData && !loadingWeather && !geocodingPin ? (
               <div className="mt-2 flex items-center justify-between">
                 <div>
                   <p className="text-3xl font-extrabold text-[#0F172A] dark:text-[#F1F5F9]">
@@ -1418,7 +1421,11 @@ export default function Dashboard() {
                 <SunMedium className="h-9 w-9 text-[#D97706]" />
               </div>
             ) : (
-              <p className="mt-3 text-xs text-[#475569] dark:text-[#94A3B8]">Checking weather…</p>
+              <div className="mt-3 animate-pulse space-y-2">
+                <div className="h-8 w-24 rounded-lg bg-[#E2E8F0] dark:bg-[#1E293B]" />
+                <div className="h-3 w-32 rounded bg-[#E2E8F0] dark:bg-[#1E293B]" />
+                <p className="text-[11px] text-[#64748B] dark:text-[#94A3B8]">Updating live weather…</p>
+              </div>
             )}
           </div>
 
@@ -1428,14 +1435,23 @@ export default function Dashboard() {
               <CloudRain className="h-5 w-5 text-[#0284C7]" />
               <span>{t('rain48hTitle')}</span>
             </div>
-            <p className="mt-2 text-3xl font-extrabold text-[#0F172A] dark:text-[#F1F5F9]">
-              {waterData ? `${waterData.next48hRainProb}%` : '—'}
-            </p>
-            <p className="mt-1 text-xs leading-relaxed text-[#475569] dark:text-[#94A3B8]">
-              {(waterData?.next48hRainProb ?? 0) >= 50
-                ? t('rain48hHigh')
-                : t('rain48hLow')}
-            </p>
+            {waterData && !loadingWeather && !geocodingPin ? (
+              <>
+                <p className="mt-2 text-3xl font-extrabold text-[#0F172A] dark:text-[#F1F5F9]">
+                  {waterData.next48hRainProb}%
+                </p>
+                <p className="mt-1 text-xs leading-relaxed text-[#475569] dark:text-[#94A3B8]">
+                  {(waterData.next48hRainProb ?? 0) >= 50
+                    ? t('rain48hHigh')
+                    : t('rain48hLow')}
+                </p>
+              </>
+            ) : (
+              <div className="mt-3 animate-pulse space-y-2">
+                <div className="h-8 w-20 rounded-lg bg-[#E2E8F0] dark:bg-[#1E293B]" />
+                <div className="h-3 w-36 rounded bg-[#E2E8F0] dark:bg-[#1E293B]" />
+              </div>
+            )}
           </div>
 
           {/* 4. Mitti ki Nami */}
@@ -1453,22 +1469,27 @@ export default function Dashboard() {
             <p className={`mt-2.5 text-xs font-extrabold ${farmerMoistureLabel.text}`}>
               {farmerMoistureLabel.title}
             </p>
+            <p className="mt-0.5 text-[10px] font-semibold text-[#64748B] dark:text-[#94A3B8]">
+              Abhi ki sthiti
+            </p>
           </div>
         </div>
 
         {explainableStressCard}
 
         {/* 7-Day Smart Farm Action Strip (Zero Jargon, Hindi + English) */}
-        {waterData && waterData.daily.length > 0 && (
-          <div className="rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-4 shadow-sm dark:border-[#1E293B] dark:bg-[#111827]">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-sm font-extrabold text-[#0F2A4A] dark:text-[#38BDF8]">
-                {t('weekPlanTitle')}
-              </h2>
-              <span className="text-[11px] font-medium text-[#475569] dark:text-[#94A3B8]">
-                Live Open-Meteo Forecast
-              </span>
-            </div>
+        <div className="rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-4 shadow-sm dark:border-[#1E293B] dark:bg-[#111827]">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-sm font-extrabold text-[#0F2A4A] dark:text-[#38BDF8]">
+              {t('weekPlanTitle')}
+            </h2>
+            <span className="text-[11px] font-medium text-[#475569] dark:text-[#94A3B8]">
+              {waterData && !loadingWeather && !geocodingPin
+                ? 'Live Open-Meteo Forecast'
+                : 'Updating forecast…'}
+            </span>
+          </div>
+          {waterData && waterData.daily.length > 0 && !loadingWeather && !geocodingPin ? (
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
               {waterData.daily.slice(0, 7).map((day, idx) => {
                 const rainHigh = day.rainProbPct >= 55 || day.rainMm >= 3;
@@ -1502,8 +1523,14 @@ export default function Dashboard() {
                 );
               })}
             </div>
-          </div>
-        )}
+          ) : (
+            <div className="grid animate-pulse grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
+              {Array.from({ length: 7 }).map((_, i) => (
+                <div key={i} className="h-16 rounded-xl bg-[#E2E8F0] dark:bg-[#1E293B]" />
+              ))}
+            </div>
+          )}
+        </div>
 
         {/* Map + Fasal Salah */}
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
@@ -1538,12 +1565,17 @@ export default function Dashboard() {
                   [
                     ['hybrid', t('basemapHybrid')],
                     ['satellite', t('basemapClean')],
-                    ['street', t('basemapStreet')],
+                    ['street', 'Street Map (OSM)'],
                   ] as [BasemapMode, string][]
                 ).map(([id, label]) => (
                   <button
                     key={id}
                     type="button"
+                    title={
+                      id === 'street'
+                        ? 'Rural fields show best in Satellite Hybrid'
+                        : undefined
+                    }
                     onClick={() => setBasemap(id)}
                     className={`rounded-md px-3 py-1 font-bold transition ${
                       basemap === id
@@ -1694,6 +1726,7 @@ export default function Dashboard() {
                 </div>
 
                 <p className="text-[10px] leading-snug text-[#64748B] dark:text-[#94A3B8]">
+                  External govt portal — slow load hone par kuch der baad retry karein.{' '}
                   {t('khasraDisclaimer')}
                 </p>
 

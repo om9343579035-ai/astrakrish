@@ -304,8 +304,8 @@ export const EN_DICT: TranslationDict = {
   homeScientistCta: 'Open Scientist GIS Workbench',
   homeMetric1Label: 'Water Saved',
   homeMetric2Label: 'Early Stress Alert',
-  homeMetric3Label: 'ML Accuracy (Kappa 0.88)',
-  homeMetric4Label: 'Cloud-Resilient C-Band SAR',
+  homeMetric3Label: 'FAO-56 Kc Database',
+  homeMetric4Label: 'C-Band SAR Physics',
   homeExploreLab: 'Explore ISRO Lab',
 
   searchVillagePlaceholder: 'Search village, tehsil, city or 6-digit pincode…',
@@ -551,8 +551,8 @@ export const HI_DICT: TranslationDict = {
   homeScientistCta: 'वैज्ञानिक जीआईएस खोलें',
   homeMetric1Label: 'पानी की बचत',
   homeMetric2Label: 'समय से पहले तनाव अलर्ट',
-  homeMetric3Label: 'एमएल सटीकता (कप्पा 0.88)',
-  homeMetric4Label: 'बादल-रोधी सी-बैंड रडार',
+  homeMetric3Label: 'एफएओ-56 केसी डेटाबेस',
+  homeMetric4Label: 'ऑल-वेदर सी-बैंड रडार',
   homeExploreLab: 'इसरो लैब देखें',
 
   searchVillagePlaceholder: 'गाँव, तहसील, शहर या पिनकोड खोजें…',

@@ -775,7 +775,11 @@ export default function SatelliteMap({
               : 'text-[#15803D] dark:text-[#22C55E]'
           }
         >
-          {activeLocation.isPilotField ? 'MP Pilot:' : 'All-India Pin:'}
+          {showScientificOverlays
+            ? activeLocation.isPilotField
+              ? 'MP Pilot:'
+              : 'All-India Pin:'
+            : 'Kisan Map:'}
         </span>{' '}
         {hideDuplicateCoord ? coordShort : `${activeLocation.label} • ${coordShort}`}
       </div>

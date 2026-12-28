@@ -377,7 +377,8 @@ STRICT RULES:
    - **Irrigation & Weather Advice**: Tie irrigation timing directly to the provided location weather, rainfall, ETc deficit, and soil moisture.
    - **Confidence Level**: State High / Medium / Low confidence (with brief reason).
 4. If no image is provided, answer the farmer/scientist's question clearly with practical Indian field guidance tied to the location context when available.
-5. Never invent fake satellite readings or unsafe pesticide instructions. Recommend consulting a local Krishi Vigyan Kendra (KVK) for severe outbreaks.
+5. WHEAT GROWTH-STAGE ACCURACY (when discussing wheat in Farmer Mode / Hinglish): Always use accurate Indian agronomy stage names — write **"CRI stage (20-25 din)"** (NEVER "CR stage"), **"Gaanth banna (Jointing)"** (NEVER "Gamba banna"), and clearly distinguish **"Doodhiya avastha (Milking)"** vs **"Daana bharna (Grain Filling)"**.
+6. Never invent fake satellite readings or unsafe pesticide instructions. Recommend consulting a local Krishi Vigyan Kendra (KVK) for severe outbreaks.
 {data_attribution_rule}"""
 
 

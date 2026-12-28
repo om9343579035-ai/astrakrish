@@ -612,6 +612,15 @@ export default function Doctor() {
     return `Give pest prevention, disease warning, and irrigation advice for ${crop} near ${locParam}.`;
   });
   const [sending, setSending] = useState(false);
+  const [slowWait, setSlowWait] = useState(false);
+  useEffect(() => {
+    if (!sending) return;
+    const timer = window.setTimeout(() => setSlowWait(true), 8000);
+    return () => {
+      window.clearTimeout(timer);
+      setSlowWait(false);
+    };
+  }, [sending]);
   const [extractingVideo, setExtractingVideo] = useState(false);
   const [mediaFrames, setMediaFrames] = useState<ExtractedFrame[]>([]);
   const [listening, setListening] = useState(false);
@@ -1697,9 +1706,13 @@ export default function Doctor() {
               })}
 
               {sending && (
-                <div className="flex items-center gap-2 text-xs font-semibold text-[#0F2A4A] dark:text-[#38BDF8]">
-                  <Loader2 className="h-4 w-4 animate-spin text-[#15803D] dark:text-[#22C55E]" />
-                  <span>{t('analyzingLabel')} ({language})</span>
+                <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-[#0F2A4A] dark:text-[#38BDF8]">
+                  <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[#15803D] dark:text-[#22C55E]" />
+                  <span>
+                    {slowWait
+                      ? 'AI server may be waking up — first request can take ~30–60s. Please wait…'
+                      : `${t('analyzingLabel')} (${language})`}
+                  </span>
                 </div>
               )}
               <div ref={messagesEndRef} />

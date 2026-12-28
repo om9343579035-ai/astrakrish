@@ -377,14 +377,14 @@ export default function Home() {
             accent: 'text-[#D97706] bg-[#D97706]/10 dark:text-[#FBBF24] dark:bg-[#F59E0B]/15',
           },
           {
-            value: '91.2%',
+            value: '26 Crops',
             label: t('homeMetric3Label'),
-            sub: 'ISRO Benchmark >85%',
+            sub: 'Open-Meteo + USDA-SCS',
             icon: Award,
             accent: 'text-[#0F2A4A] bg-[#0F2A4A]/10 dark:text-[#38BDF8] dark:bg-[#38BDF8]/15',
           },
           {
-            value: '100%',
+            value: 'All-Weather',
             label: t('homeMetric4Label'),
             sub: 'Sentinel-1 VV/VH',
             icon: CloudOff,
