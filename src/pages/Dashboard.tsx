@@ -1673,7 +1673,13 @@ export default function Dashboard() {
                     className="inline-flex items-center justify-center gap-1 rounded-xl border border-[#0F2A4A]/20 bg-[#F8FAFC] px-2 py-2 text-[10px] font-bold text-[#0F2A4A] hover:bg-[#0F2A4A]/10 dark:border-[#38BDF8]/30 dark:bg-[#0B1120] dark:text-[#38BDF8]"
                   >
                     <ExternalLink className="h-3 w-3" />
-                    <span>{t('bhuNakshaBtn')}</span>
+                    <span>
+                      BhuNaksha (
+                      {matchedBhulekh.state !== 'All India'
+                        ? matchedBhulekh.state
+                        : 'India - NIC'}
+                      )
+                    </span>
                   </button>
                 </div>
 
@@ -2050,29 +2056,78 @@ export default function Dashboard() {
 
         {/* CENTER MAP CANVAS */}
         <div className="space-y-3 xl:col-span-7">
-          <SatelliteMap
-            fields={PILOT_FIELDS}
-            selectedFieldId={selectedField?.id ?? null}
-            activeLocation={activeLocation}
-            pinMetrics={{
-              stressLevel: telemetry.stressLevel,
-              ndvi: telemetry.ndvi,
-              ndmi: telemetry.ndmi,
-              sarVhDb: telemetry.sarVhDb,
-            }}
-            onSelectField={handleSelectField}
-            onMapClick={handleMapClick}
-            layerMode={layerMode}
-            basemap={basemap}
-            cloudCoverOn={cloudCoverOn}
-            sarPenetrationOn={sarPenetrationOn}
-            showScientificOverlays={true}
-            heightClass="h-[520px] xl:h-[600px]"
-            drawMode={drawMode}
-            drawPoints={drawPoints}
-            onAddDrawPoint={handleAddDrawPoint}
-            curtainEnabled={curtainEnabled}
-          />
+          <div className="relative">
+            <SatelliteMap
+              fields={PILOT_FIELDS}
+              selectedFieldId={selectedField?.id ?? null}
+              activeLocation={activeLocation}
+              pinMetrics={{
+                stressLevel: telemetry.stressLevel,
+                ndvi: telemetry.ndvi,
+                ndmi: telemetry.ndmi,
+                sarVhDb: telemetry.sarVhDb,
+              }}
+              onSelectField={handleSelectField}
+              onMapClick={handleMapClick}
+              layerMode={layerMode}
+              basemap={basemap}
+              cloudCoverOn={cloudCoverOn}
+              sarPenetrationOn={sarPenetrationOn}
+              showScientificOverlays={true}
+              heightClass="h-[520px] xl:h-[600px]"
+              drawMode={drawMode}
+              drawPoints={drawPoints}
+              onAddDrawPoint={handleAddDrawPoint}
+              curtainEnabled={curtainEnabled}
+            />
+
+            {/* Floating Polygon Metrics Card inside bottom-left of map while drawing 3+ vertices */}
+            {drawMode && drawPoints.length >= 3 && (
+              <div className="no-print pointer-events-auto absolute bottom-12 left-3 z-[460] w-64 max-w-[calc(100%-1.5rem)] rounded-xl border border-[#38BDF8]/60 bg-[#FFFFFF]/95 p-3 text-xs shadow-xl backdrop-blur-sm dark:bg-[#111827]/95">
+                <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#0F2A4A] dark:text-[#38BDF8]">
+                  Drawn Field ({drawPoints.length} vertices)
+                </p>
+                <div className="mt-1.5 flex items-baseline justify-between gap-2">
+                  <span className="font-mono text-sm font-extrabold text-[#15803D] dark:text-[#22C55E]">
+                    {measuredHa} ha
+                  </span>
+                  <span className="text-[11px] font-semibold text-[#475569] dark:text-[#CBD5E1]">
+                    ({measuredAcres} acres)
+                  </span>
+                </div>
+                <p className="mt-1 text-[10px] text-[#475569] dark:text-[#94A3B8]">
+                  Irrigation ({activeDeficitMm} mm):{' '}
+                  <b className="font-mono text-[#0F172A] dark:text-[#F1F5F9]">
+                    {polygonIrrigation.cubicMeters.toLocaleString('en-IN')} m³
+                  </b>{' '}
+                  ({polygonIrrigation.lakhLitres} Lakh L)
+                </p>
+                <div className="mt-2 flex gap-1">
+                  <button
+                    type="button"
+                    onClick={() => setDrawPoints((p) => p.slice(0, -1))}
+                    className="flex-1 rounded-lg border border-[#E2E8F0] py-1 text-[10px] font-bold text-[#475569] hover:text-[#0F172A] dark:border-[#1E293B] dark:text-[#CBD5E1]"
+                  >
+                    Undo
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDrawPoints([])}
+                    className="flex-1 rounded-lg border border-[#E2E8F0] py-1 text-[10px] font-bold text-[#B91C1C] hover:bg-[#FEF2F2] dark:border-[#1E293B] dark:text-[#FCA5A5]"
+                  >
+                    Clear
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleExportGeoJson}
+                    className="flex-[1.3] rounded-lg bg-[#0F2A4A] py-1 text-[10px] font-bold text-white hover:bg-[#173a66] dark:bg-[#38BDF8] dark:text-[#0B1120]"
+                  >
+                    GeoJSON
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
 
           {/* Compact Pilot Plot Strip */}
           <div className="no-print grid grid-cols-2 gap-2 sm:grid-cols-4">

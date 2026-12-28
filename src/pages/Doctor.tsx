@@ -291,15 +291,23 @@ function escapeHtml(raw: string): string {
     .replace(/'/g, '&#39;');
 }
 
+function normalizeLatexDelimiters(raw: string): string {
+  return raw
+    .replace(/\\\[([\s\S]*?)\\\]/g, (_m, expr: string) => `\n$$${expr.trim()}$$\n`)
+    .replace(/\\\(([\s\S]*?)\\\)/g, (_m, expr: string) => `$${expr.trim()}$`);
+}
+
 function renderKatexHtml(expr: string, displayMode: boolean): string {
   const safeExpr = expr.trim();
+  if (!safeExpr) return '';
   try {
-    return katex.renderToString(safeExpr, {
+    const html = katex.renderToString(safeExpr, {
       displayMode,
       throwOnError: false,
       strict: false,
       trust: false,
     });
+    return html && html.trim().length > 0 ? html : escapeHtml(safeExpr);
   } catch {
     return escapeHtml(safeExpr);
   }
@@ -355,7 +363,8 @@ function renderInlineMarkdown(text: string, keyPrefix: string): ReactNode[] {
 }
 
 function AssistantMessageBody({ text }: { text: string }) {
-  const segments = text.split(/(\$\$[\s\S]*?\$\$)/g);
+  const normalized = normalizeLatexDelimiters(text);
+  const segments = normalized.split(/(\$\$[\s\S]*?\$\$)/g);
   const renderedSegments: ReactNode[] = [];
 
   segments.forEach((segment, segIdx) => {
@@ -537,6 +546,10 @@ export default function Doctor() {
   });
   const [sessions, setSessions] = useState<ChatSession[]>(initialStore.sessions);
   const [activeSessionId, setActiveSessionId] = useState<string>(initialStore.activeId);
+  const activeSessionIdRef = useRef<string>(initialStore.activeId);
+  useEffect(() => {
+    activeSessionIdRef.current = activeSessionId;
+  }, [activeSessionId]);
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(true);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState<boolean>(false);
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
@@ -685,13 +698,15 @@ export default function Doctor() {
           })),
         }));
         setSessions((prev) => {
+          const currentDraftId = activeSessionIdRef.current;
           const byId = new Map<string, ChatSession>();
           for (const remote of mapped) {
             byId.set(remote.id, remote);
           }
           for (const local of prev) {
             const hasUserContent = local.messages.some((m) => m.sender === 'user');
-            if (!hasUserContent) continue;
+            const isCurrentActiveDraft = local.id === currentDraftId;
+            if (!hasUserContent && !isCurrentActiveDraft) continue;
             const existing = byId.get(local.id);
             if (!existing || new Date(local.updatedAt).getTime() > new Date(existing.updatedAt).getTime()) {
               byId.set(local.id, local);
@@ -700,11 +715,12 @@ export default function Doctor() {
           const merged = Array.from(byId.values()).sort(
             (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
           );
-          if (merged.length > 0) {
-            setActiveSessionId((curr) =>
-              merged.some((s) => s.id === curr) ? curr : merged[0].id
-            );
-          }
+          // Preserve active session ID (especially newly created Scientist draft from Planner!)
+          setActiveSessionId((curr) => {
+            if (merged.some((s) => s.id === curr)) return curr;
+            const sameMode = merged.find((s) => inferSessionMode(s) === mode);
+            return sameMode ? sameMode.id : curr;
+          });
           return merged;
         });
       })
@@ -714,7 +730,7 @@ export default function Doctor() {
     return () => {
       cancelled = true;
     };
-  }, [isAuthenticated, token]);
+  }, [isAuthenticated, token, mode]);
 
   // Auto-scroll to latest message
   useEffect(() => {
@@ -897,6 +913,7 @@ export default function Doctor() {
   const handleNewChat = () => {
     stopSpeaking();
     const fresh = createNewSession(location.name, location.state, mode);
+    activeSessionIdRef.current = fresh.id;
     setSessions((prev) => [fresh, ...prev]);
     setActiveSessionId(fresh.id);
     setInput('');
@@ -906,6 +923,7 @@ export default function Doctor() {
 
   const handleSelectSession = (id: string) => {
     stopSpeaking();
+    activeSessionIdRef.current = id;
     setActiveSessionId(id);
     replaceMediaFrames([]);
     setMobileDrawerOpen(false);
@@ -1005,7 +1023,11 @@ export default function Doctor() {
       const isEphemeral = activeSession.id.startsWith('session-default-');
       const targetSessionId = isEphemeral
         ? `session-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`
-        : activeSession.id;
+        : activeSessionIdRef.current &&
+            sessions.some((s) => s.id === activeSessionIdRef.current && inferSessionMode(s) === mode)
+          ? activeSessionIdRef.current
+          : activeSession.id;
+      activeSessionIdRef.current = targetSessionId;
 
       // Build multi-turn history from previous turns (excluding synthetic welcome message)
       const historyTurns: HistoryTurn[] = activeSession.messages
@@ -1117,7 +1139,7 @@ export default function Doctor() {
                 id: updatedSession.id,
                 title: updatedSession.title,
                 location_name: updatedSession.locationLabel,
-                language,
+                language: mode === 'scientist' ? 'English' : language,
                 mode,
                 updated_at: updatedSession.updatedAt,
                 messages: updatedSession.messages
@@ -1152,6 +1174,7 @@ export default function Doctor() {
       isAuthenticated,
       token,
       replaceMediaFrames,
+      sessions,
     ]
   );
 

@@ -330,7 +330,7 @@ STRICT SCIENTIST MODE RULES:
 2. Include precise mathematical formulations where relevant:
    - Optical indices: NDVI = (NIR - Red)/(NIR + Red), NDMI = (NIR - SWIR1)/(NIR + SWIR1), EVI.
    - Dual-Pol C-Band SAR physics: ALWAYS convert dB backscatter to linear power first (`σ⁰_lin = 10^(σ⁰_dB / 10)`), then compute linear cross-pol ratio (`σ⁰_VH / σ⁰_VV`), cross-pol difference (`VH_dB - VV_dB`), and Dual-Pol RVI = `4·σ⁰_VH / (σ⁰_VV + σ⁰_VH)` citing **Mandal et al. (2020), Remote Sensing of Environment**. Never divide negative dB values directly.
-   - Hydrological demand: FAO-56 `ETc = Kc × ET0`, VPD (Tetens equation), effective rainfall (`0.8 × P`), net deficit `max(0, ETc - 0.8 × P)`.
+   - Hydrological demand: FAO-56 `ETc = Kc × ET0`, VPD (Tetens equation), **USDA-SCS Effective Rainfall** (`P_eff_m = P_m * (125 - 0.2 * P_m) / 125` for monthly-scaled `P_m <= 250 mm`, or `125 + 0.1 * P_m` for `P_m > 250 mm`, scaled back to the 8-day window), and net deficit `max(0, ETc - P_eff)`. Do NOT use `0.8 × P`.
 3. Structure imagery/video analyses clearly with:
    - **Differential Diagnosis / Physiological Mechanism** (with pathogen binomials if applicable)
    - **Spectral & Backscatter Signature Implications** (Sentinel-2 red-edge/SWIR vs Sentinel-1/EOS-04 C-Band)

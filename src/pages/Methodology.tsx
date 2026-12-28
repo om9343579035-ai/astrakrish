@@ -56,7 +56,7 @@ export default function Methodology() {
             icon: Droplets,
             items: [
               'FAO-56 Crop Water Demand: ETc = Kc × ET₀',
-              'Water Deficit = max(0, ETc − 0.8 × Rainfall)',
+              'USDA-SCS Effective Rainfall P_eff & Net Deficit = max(0, ETc − P_eff)',
               'Color-coded advisory + 10-mode multilingual neural voice copilot',
             ],
           },
@@ -104,7 +104,10 @@ export default function Methodology() {
               name: 'Dual-Pol RVI (GRD RVI4 Proxy, inspired by Mandal et al., 2020)',
               eq: 'σ⁰_lin = 10^(σ⁰_dB/10) | RVI4 = clamp(4·VH_lin/(VV_lin+VH_lin), 0, 1) | True SLC DpRVI = 1 − m·β ∈ [0,1]',
             },
-            { name: 'FAO-56 Crop Water Balance (8-Day)', eq: 'ETc = Kc(stage) × ET₀   |   Deficit = max(0, ETc − 0.8 × Rain)' },
+            {
+              name: 'FAO-56 Water Balance & USDA-SCS P_eff (8-Day)',
+              eq: 'ETc = Kc × ET₀  |  P_eff = Pₘ(125−0.2Pₘ)/125 (Pₘ≤250)  |  Deficit = max(0, ETc − P_eff)',
+            },
           ].map((f) => (
             <div
               key={f.name}

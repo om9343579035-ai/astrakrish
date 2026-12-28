@@ -32,7 +32,7 @@ const PHENOLOGY_STAGES: GrowthStage[] = [
 export default function Analytics() {
   const { isDark } = useTheme();
   const { location } = useActiveLocation();
-  // Default to Active User AOI so /science always stays synced with /map's active location/plot
+  // Strict stable string ID selection (never numeric array index)
   const [selectedId, setSelectedId] = useState<string>('ACTIVE-USER-AOI');
   const [weatherState, setWeatherState] = useState<{
     plotId: string;
@@ -50,7 +50,7 @@ export default function Analytics() {
       return {
         ...matchedPilot,
         id: 'ACTIVE-USER-AOI',
-        name: `${matchedPilot.name} — Active AOI`,
+        name: `${matchedPilot.name} (Active AOI)`,
       };
     }
 
@@ -99,7 +99,19 @@ export default function Analytics() {
   );
   const selectedField = allPlots.find((p) => p.id === selectedId) ?? activeUserAoi;
   const currentStageIdx = PHENOLOGY_STAGES.indexOf(selectedField.growthStage);
-  const radarMetrics = computeDualPolRadarMetrics(selectedField.sarVvDb, selectedField.sarVhDb);
+  // Compute Dual-Pol RVI dynamically from the LATEST point of the selected plot's SAR series
+  const latestSarPoint =
+    selectedField.series.length > 0
+      ? selectedField.series[selectedField.series.length - 1]
+      : {
+          date: 'Latest',
+          sarVvDb: selectedField.sarVvDb,
+          sarVhDb: selectedField.sarVhDb,
+        };
+  const radarMetrics = computeDualPolRadarMetrics(
+    latestSarPoint.sarVvDb,
+    latestSarPoint.sarVhDb
+  );
 
   const selectedLat = selectedField.center[0];
   const selectedLon = selectedField.center[1];
@@ -174,7 +186,7 @@ export default function Analytics() {
             Phenological Growth-Stage Detection — {selectedField.name} ({selectedField.crop})
           </h2>
           <span className="rounded-full border border-[#15803D]/25 bg-[#F0FDF4] px-3 py-1 text-xs font-bold text-[#15803D] dark:border-[#22C55E]/35 dark:bg-[#052E16]/60 dark:text-[#86EFAC]">
-            Active Stage: {selectedField.growthStage} • FAO-56 Kc = {selectedField.kc}
+            Active Stage: {selectedField.growthStage} • NDVI: {selectedField.ndvi.toFixed(2)} • RVI4: {radarMetrics.rvi.toFixed(2)} • Kc: {selectedField.kc}
           </span>
         </div>
 
@@ -268,7 +280,7 @@ export default function Analytics() {
                 Dual-Pol RVI (GRD RVI4 Proxy, inspired by Mandal et al., 2020)
               </span>
               <span className="font-mono text-[10px] text-[#475569] dark:text-[#94A3B8]">
-                σ⁰_lin = 10^(dB/10)
+                {latestSarPoint.date}: VV {latestSarPoint.sarVvDb} dB / VH {latestSarPoint.sarVhDb} dB
               </span>
             </div>
             <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4 font-mono">
