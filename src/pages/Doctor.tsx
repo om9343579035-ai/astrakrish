@@ -50,6 +50,7 @@ import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { LANGUAGE_LIST, type LanguageCode } from '../i18n/types';
 import { chatsApi } from '../services/api';
+import { normalizeSpeechRanges } from '../utils/speechText';
 import {
   LANGUAGE_OPTIONS,
   askCropDoctor,
@@ -548,12 +549,12 @@ export default function Doctor() {
 
     const hasCropHandoff = Boolean(searchParams.get('crop'));
     const matching = loaded.filter((s) => inferSessionMode(s) === mode);
-    if (hasCropHandoff && mode === 'scientist') {
+    if (hasCropHandoff) {
       const existingEmpty = matching.find((s) => !s.messages.some((m) => m.sender === 'user'));
       if (existingEmpty) {
         return { sessions: loaded, activeId: existingEmpty.id };
       }
-      const fresh = createNewSession(location.name, location.state, 'scientist');
+      const fresh = createNewSession(location.name, location.state, mode);
       return { sessions: [fresh, ...loaded], activeId: fresh.id };
     }
     if (matching.length === 0) {
@@ -665,7 +666,15 @@ export default function Doctor() {
     };
   }, [modeSessions, activeSessionId, location.name, location.state, mode]);
 
-  const messages = activeSession?.messages ?? [];
+  const messages = useMemo(() => {
+    const raw = activeSession?.messages ?? [];
+    if (mode !== 'farmer') return raw;
+    // Hide legacy Scientist-only technical messages inside Farmer Mode threads
+    return raw.filter((m) => {
+      if (m.sender === 'user') return true;
+      return !(/FRAC Code|FAO-56 Water Balance|\$\$[\s\S]*?\$\$/i.test(m.text));
+    });
+  }, [activeSession, mode]);
 
   const mediaFramesRef = useRef<ExtractedFrame[]>([]);
   useEffect(() => {
@@ -816,7 +825,7 @@ export default function Doctor() {
         setSpeakingMessageId(null);
         return;
       }
-      const chunks = splitIntoSpeechChunks(text, 140);
+      const chunks = splitIntoSpeechChunks(normalizeSpeechRanges(text, language), 140);
       if (chunks.length === 0) {
         setLoadingTtsMessageId(null);
         setSpeakingMessageId(null);
@@ -855,7 +864,7 @@ export default function Doctor() {
 
       speakChunk(0);
     },
-    [selectedLangOption.locale]
+    [selectedLangOption.locale, language]
   );
 
   const speakMessage = useCallback(
@@ -904,7 +913,7 @@ export default function Doctor() {
 
       setLoadingTtsMessageId(msgId);
       try {
-        const cleanSpeechText = stripMarkdownForSpeech(text);
+        const cleanSpeechText = normalizeSpeechRanges(stripMarkdownForSpeech(text), language);
         const audioUrl = await fetchTtsAudioUrl(cleanSpeechText, language);
         if (speechTokenRef.current !== token) {
           URL.revokeObjectURL(audioUrl);

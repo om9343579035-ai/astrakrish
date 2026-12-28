@@ -93,9 +93,35 @@ function sameCoords(aLat: number, aLng: number, bLat: number, bLng: number): boo
   return Math.abs(aLat - bLat) < 0.005 && Math.abs(aLng - bLng) < 0.005;
 }
 
+function normalizeLocationName(name: string): string {
+  return name
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .replace(/,\s*india$/i, '');
+}
+
+function isSameRecentPlace(
+  a: Pick<RecentLocationItem, 'name' | 'lat' | 'lng'>,
+  b: Pick<RecentLocationItem, 'name' | 'lat' | 'lng'>
+): boolean {
+  return (
+    normalizeLocationName(a.name) === normalizeLocationName(b.name) ||
+    sameCoords(a.lat, a.lng, b.lat, b.lng)
+  );
+}
+
 function sortRecent(items: RecentLocationItem[]): RecentLocationItem[] {
-  const pinned = items.filter((item) => item.pinned);
-  const regular = items.filter((item) => !item.pinned).slice(0, MAX_RECENT_UNPINNED);
+  // Strictly deduplicate by normalized location name (and coordinates), keeping pinned copy first
+  const ordered = [...items.filter((i) => i.pinned), ...items.filter((i) => !i.pinned)];
+  const deduped: RecentLocationItem[] = [];
+  for (const item of ordered) {
+    if (!deduped.some((existing) => isSameRecentPlace(existing, item))) {
+      deduped.push(item);
+    }
+  }
+  const pinned = deduped.filter((item) => item.pinned);
+  const regular = deduped.filter((item) => !item.pinned).slice(0, MAX_RECENT_UNPINNED);
   return [...pinned, ...regular];
 }
 
@@ -181,7 +207,7 @@ export function LocationProvider({ children }: { children: ReactNode }) {
           for (const localItem of prev) {
             if (
               !isCoordinateLabel(localItem.name) &&
-              !merged.some((m) => sameCoords(m.lat, m.lng, localItem.lat, localItem.lng))
+              !merged.some((m) => isSameRecentPlace(m, localItem))
             ) {
               merged.push(localItem);
             }
@@ -215,7 +241,7 @@ export function LocationProvider({ children }: { children: ReactNode }) {
       if (!cleanName || isCoordinateLabel(cleanName)) return;
 
       setRecentSearches((prev) => {
-        const existing = prev.find((r) => sameCoords(r.lat, r.lng, item.lat, item.lng));
+        const existing = prev.find((r) => isSameRecentPlace(r, item));
         const entry: RecentLocationItem = {
           id: existing?.id ?? makeLocationId(item.lat, item.lng),
           backendId: existing?.backendId,
@@ -227,7 +253,7 @@ export function LocationProvider({ children }: { children: ReactNode }) {
           pinned: existing?.pinned ?? false,
           savedAt: new Date().toISOString(),
         };
-        const rest = prev.filter((r) => !sameCoords(r.lat, r.lng, item.lat, item.lng));
+        const rest = prev.filter((r) => !isSameRecentPlace(r, item));
         const next = sortRecent([entry, ...rest]);
         persistRecent(next);
         return next;

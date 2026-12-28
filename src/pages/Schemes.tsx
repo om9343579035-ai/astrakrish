@@ -56,6 +56,7 @@ interface CalcCropSpec {
   dapKgPerHa: number;
   mopKgPerHa: number;
   mspPerQtl: number;
+  isMarketRef?: boolean;
   yieldQtlPerAcre: number;
   inputCostPerAcre: number;
 }
@@ -63,7 +64,7 @@ interface CalcCropSpec {
 const CALC_CROPS: CalcCropSpec[] = [
   { id: 'wheat', name: 'Wheat', hindi: 'गेहूँ', season: 'Rabi', seedKgPerHa: 100, ureaKgPerHa: 215, dapKgPerHa: 130, mopKgPerHa: 67, mspPerQtl: 2425, yieldQtlPerAcre: 18, inputCostPerAcre: 14500 },
   { id: 'paddy', name: 'Paddy (Rice)', hindi: 'धान', season: 'Kharif', seedKgPerHa: 30, ureaKgPerHa: 175, dapKgPerHa: 108, mopKgPerHa: 83, mspPerQtl: 2300, yieldQtlPerAcre: 20, inputCostPerAcre: 17500 },
-  { id: 'tomato', name: 'Tomato', hindi: 'टमाटर', season: 'Rabi', seedKgPerHa: 0.4, ureaKgPerHa: 195, dapKgPerHa: 174, mopKgPerHa: 133, mspPerQtl: 1800, yieldQtlPerAcre: 105, inputCostPerAcre: 42000 },
+  { id: 'tomato', name: 'Tomato', hindi: 'टमाटर', season: 'Rabi', seedKgPerHa: 0.4, ureaKgPerHa: 195, dapKgPerHa: 174, mopKgPerHa: 133, mspPerQtl: 1500, isMarketRef: true, yieldQtlPerAcre: 105, inputCostPerAcre: 42000 },
   { id: 'mustard', name: 'Mustard', hindi: 'सरसों', season: 'Rabi', seedKgPerHa: 5, ureaKgPerHa: 140, dapKgPerHa: 87, mopKgPerHa: 33, mspPerQtl: 5950, yieldQtlPerAcre: 8, inputCostPerAcre: 11000 },
   { id: 'gram', name: 'Gram (Chana)', hindi: 'चना', season: 'Rabi', seedKgPerHa: 75, ureaKgPerHa: 10, dapKgPerHa: 87, mopKgPerHa: 33, mspPerQtl: 5650, yieldQtlPerAcre: 7.5, inputCostPerAcre: 10500 },
   { id: 'soybean', name: 'Soybean', hindi: 'सोयाबीन', season: 'Kharif', seedKgPerHa: 75, ureaKgPerHa: 5, dapKgPerHa: 130, mopKgPerHa: 67, mspPerQtl: 4892, yieldQtlPerAcre: 7, inputCostPerAcre: 11500 },
@@ -998,7 +999,7 @@ export default function Schemes() {
                 <tr>
                   <th className="py-2.5 pr-3 font-semibold">Crop</th>
                   <th className="px-3 py-2.5 font-semibold">Season</th>
-                  <th className="px-3 py-2.5 font-semibold">Ref. MSP (₹/qtl)</th>
+                  <th className="px-3 py-2.5 font-semibold">Govt MSP / Market Ref (₹/qtl)</th>
                   <th className="px-3 py-2.5 font-semibold">Avg Yield / Acre</th>
                   <th className="px-3 py-2.5 font-semibold">Est. Revenue</th>
                   <th className="px-3 py-2.5 font-semibold">Est. Input Cost</th>
@@ -1023,6 +1024,11 @@ export default function Schemes() {
                       <td className="px-3 py-3 text-[#475569] dark:text-[#CBD5E1]">{c.season}</td>
                       <td className="px-3 py-3 font-bold text-[#0F2A4A] dark:text-[#38BDF8]">
                         ₹{c.mspPerQtl.toLocaleString('en-IN')}
+                        {c.isMarketRef && (
+                          <span className="ml-1 text-[10px] font-semibold text-[#B45309] dark:text-[#FCD34D]">
+                            (Mandi Ref)
+                          </span>
+                        )}
                       </td>
                       <td className="px-3 py-3 text-[#475569] dark:text-[#CBD5E1]">
                         {c.yieldQtlPerAcre} qtl

@@ -81,36 +81,36 @@ export default function Navbar() {
 
   return (
     <header className="sticky top-0 z-[1000] border-b border-[#E2E8F0] bg-[#FFFFFF]/95 backdrop-blur-md dark:border-[#1E293B] dark:bg-[#111827]/95">
-      <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2.5 px-4 py-2.5">
+      <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2 px-3 py-2 lg:flex-nowrap lg:px-4">
         {/* Brand */}
-        <NavLink to="/" className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#0F2A4A] text-white shadow-sm dark:bg-[#38BDF8] dark:text-[#0B1120]">
-            <Satellite className="h-5 w-5" />
+        <NavLink to="/" className="flex shrink-0 items-center gap-2 whitespace-nowrap">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#0F2A4A] text-white shadow-sm dark:bg-[#38BDF8] dark:text-[#0B1120]">
+            <Satellite className="h-4 w-4" />
           </div>
-          <div>
+          <div className="min-w-0">
             <div className="flex items-center gap-1.5">
-              <span className="text-base font-extrabold tracking-tight text-[#0F2A4A] dark:text-[#F1F5F9]">
+              <span className="text-sm font-extrabold tracking-tight text-[#0F2A4A] lg:text-base dark:text-[#F1F5F9]">
                 ASTRAKRISH
               </span>
-              <span className="rounded border border-[#E2E8F0] bg-[#F8FAFC] px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-[#0F2A4A] dark:border-[#1E293B] dark:bg-[#0B1120] dark:text-[#38BDF8]">
+              <span className="shrink-0 whitespace-nowrap rounded border border-[#E2E8F0] bg-[#F8FAFC] px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-[#0F2A4A] dark:border-[#1E293B] dark:bg-[#0B1120] dark:text-[#38BDF8]">
                 {mode === 'scientist' ? 'ISRO GIS' : t('modeFarmer')}
               </span>
             </div>
-            <p className="hidden text-[10px] font-medium text-[#475569] sm:block dark:text-[#94A3B8]">
+            <p className="hidden truncate text-[9px] font-medium text-[#475569] xl:block dark:text-[#94A3B8]">
               {t('brandSubtitle')}
             </p>
           </div>
         </NavLink>
 
-        {/* Strictly Mode-Aware 5 Links */}
-        <nav className="flex flex-wrap items-center gap-1">
+        {/* Strictly Mode-Aware 5 Links (single horizontal row on desktop) */}
+        <nav className="flex flex-wrap items-center gap-0.5 lg:flex-nowrap lg:gap-1">
           {navItems.map(({ to, label, icon: Icon, end }) => (
             <NavLink
               key={to}
               to={to}
               end={end}
               className={({ isActive }) =>
-                `flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
+                `flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2 py-1.5 text-[11px] font-semibold transition xl:gap-1.5 xl:px-2.5 xl:text-xs ${
                   isActive
                     ? mode === 'scientist'
                       ? 'bg-[#0F2A4A]/10 text-[#0F2A4A] ring-1 ring-[#0F2A4A]/20 dark:bg-[#38BDF8]/15 dark:text-[#38BDF8] dark:ring-[#38BDF8]/30'
@@ -119,41 +119,41 @@ export default function Navbar() {
                 }`
               }
             >
-              <Icon className="h-3.5 w-3.5" />
+              <Icon className="h-3.5 w-3.5 shrink-0" />
               <span>{label}</span>
             </NavLink>
           ))}
         </nav>
 
-        {/* Right Controls: Mode Switch + Theme Toggle + User Menu */}
-        <div className="flex flex-wrap items-center gap-2">
+        {/* Right Controls: Mode Switch + Language + Theme Toggle + User Menu */}
+        <div className="flex shrink-0 flex-wrap items-center gap-1.5 lg:flex-nowrap">
           <div
             role="group"
             aria-label="Application Mode"
-            className="inline-flex items-center rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-0.5 text-[11px] dark:border-[#1E293B] dark:bg-[#0B1120]"
+            className="inline-flex shrink-0 items-center whitespace-nowrap rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-0.5 text-[11px] dark:border-[#1E293B] dark:bg-[#0B1120]"
           >
             <button
               type="button"
               onClick={() => handleModeSwitch('farmer')}
-              className={`flex items-center gap-1 rounded-md px-2.5 py-1.5 font-semibold transition ${
+              className={`flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-2 py-1.5 font-semibold transition ${
                 mode === 'farmer'
                   ? 'bg-[#15803D] text-white shadow-sm dark:bg-[#22C55E] dark:text-[#0B1120]'
                   : 'text-[#475569] hover:text-[#0F172A] dark:text-[#94A3B8] dark:hover:text-[#F1F5F9]'
               }`}
             >
-              <Sprout className="h-3.5 w-3.5" />
+              <Sprout className="h-3.5 w-3.5 shrink-0" />
               <span className="hidden sm:inline">{t('modeFarmer')}</span>
             </button>
             <button
               type="button"
               onClick={() => handleModeSwitch('scientist')}
-              className={`flex items-center gap-1 rounded-md px-2.5 py-1.5 font-semibold transition ${
+              className={`flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-2 py-1.5 font-semibold transition ${
                 mode === 'scientist'
                   ? 'bg-[#0F2A4A] text-white shadow-sm dark:bg-[#38BDF8] dark:text-[#0B1120]'
                   : 'text-[#475569] hover:text-[#0F172A] dark:text-[#94A3B8] dark:hover:text-[#F1F5F9]'
               }`}
             >
-              <Radar className="h-3.5 w-3.5" />
+              <Radar className="h-3.5 w-3.5 shrink-0" />
               <span className="hidden sm:inline">{t('modeScientist')}</span>
             </button>
           </div>

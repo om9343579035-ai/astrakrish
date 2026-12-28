@@ -79,6 +79,7 @@ import {
   computeNetIrrigation,
   computeUsdaScsEffectiveRain,
 } from '../utils/agronomicPhysics';
+import { normalizeSpeechRanges } from '../utils/speechText';
 import SatelliteMap from '../components/SatelliteMap';
 import type {
   ActiveMapLocation,
@@ -1054,7 +1055,8 @@ export default function Dashboard() {
     const rainPart = waterData
       ? `${t('rain48hTitle')}: ${waterData.next48hRainProb}%. ${(waterData.next48hRainProb ?? 0) >= 50 ? t('rain48hHigh') : t('rain48hLow')}`
       : '';
-    const advisoryText = `${activeLocation.label}. ${farmerIrrigationAdvice.heading}. ${farmerIrrigationAdvice.sub} ${tempPart} ${rainPart} ${t('soilMoistureTitle')}: ${telemetry.smi}%, ${farmerMoistureLabel.title}.`;
+    const rawAdvisoryText = `${activeLocation.label}. ${farmerIrrigationAdvice.heading}. ${farmerIrrigationAdvice.sub} ${tempPart} ${rainPart} ${t('soilMoistureTitle')}: ${telemetry.smi}%, ${farmerMoistureLabel.title}.`;
+    const advisoryText = normalizeSpeechRanges(rawAdvisoryText, language);
 
     setAudioState('loading');
     try {
