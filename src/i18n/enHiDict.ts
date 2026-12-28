@@ -273,7 +273,7 @@ export const EN_DICT: TranslationDict = {
   signOut: 'Sign Out',
   lightTheme: 'Light Theme',
   darkTheme: 'Dark Theme',
-  footerAttribution: 'ASTRAKRISH — Engineered by Hariom Gupta • B.Tech CSE (AIML), LNCTE Bhopal',
+  footerAttribution: 'ASTRAKRISH — Engineered by Hariom Gupta • B.Tech AIML, LNCTE Bhopal',
   footerSubline: 'Sentinel-1 SAR • Sentinel-2 • ISRO Bhuvan • Open-Meteo FAO-56 • Digital Agriculture Mission',
 
   welcomeTitle: 'Choose Your Language',
@@ -523,7 +523,7 @@ export const HI_DICT: TranslationDict = {
   signOut: 'लॉग आउट',
   lightTheme: 'लाइट थीम',
   darkTheme: 'डार्क थीम',
-  footerAttribution: 'ASTRAKRISH — हरिओम गुप्ता द्वारा निर्मित • बी.टेक सीएसई (एआईएमएल), एलएनसीटीई भोपाल',
+  footerAttribution: 'ASTRAKRISH — हरिओम गुप्ता द्वारा निर्मित • बी.टेक एआईएमएल, एलएनसीटीई भोपाल',
   footerSubline: 'सेंटिनल-1 एसएआर • सेंटिनल-2 • इसरो भुवन • ओपन-मीटियो एफएओ-56',
 
   welcomeTitle: 'अपनी भाषा चुनें',

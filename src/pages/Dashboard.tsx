@@ -1982,11 +1982,16 @@ export default function Dashboard() {
             >
               {drawMode ? 'Done Drawing Polygon' : 'Draw Field Polygon'}
             </button>
-            {drawPoints.length > 0 && (
+            {(drawMode || drawPoints.length > 0) && (
               <div className="space-y-1.5 text-[11px]">
                 <div className="space-y-1 rounded-lg bg-[#F8FAFC] p-2 dark:bg-[#0B1120]">
                   <p className="text-[#475569] dark:text-[#94A3B8]">
                     Vertices: <b className="text-[#0F172A] dark:text-[#F1F5F9]">{drawPoints.length}</b>
+                    {drawPoints.length < 3 && (
+                      <span className="ml-1 text-[10px] text-[#64748B] dark:text-[#94A3B8]">
+                        (need {3 - drawPoints.length} more)
+                      </span>
+                    )}
                   </p>
                   {drawPoints.length >= 3 && (
                     <>

@@ -24,8 +24,6 @@ export interface PinOverlayMetrics {
   sarVhDb: number;
 }
 
-import { computeGeodesicAreaM2 } from '../utils/geo';
-
 interface SatelliteMapProps {
   fields: PilotField[];
   selectedFieldId: string | null;
@@ -220,14 +218,6 @@ export default function SatelliteMap({
     polygonGroupRef.current = L.layerGroup().addTo(map);
     drawGroupRef.current = L.layerGroup().addTo(map);
 
-    map.on('click', (event: L.LeafletMouseEvent) => {
-      if (drawModeRef.current && onAddDrawPointRef.current) {
-        onAddDrawPointRef.current(event.latlng.lat, event.latlng.lng);
-      } else {
-        onMapClickRef.current(event.latlng.lat, event.latlng.lng);
-      }
-    });
-
     map.on('mousemove', (event: L.LeafletMouseEvent) => {
       if (cursorHudRef.current) {
         cursorHudRef.current.textContent = `${event.latlng.lat.toFixed(4)}°N, ${event.latlng.lng.toFixed(4)}°E`;
@@ -257,6 +247,34 @@ export default function SatelliteMap({
       aoiCircleRef.current = null;
     };
   }, []);
+
+  // Dedicated click handler synced directly with drawMode (never stale, never blocked by zoom/dblclick)
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    drawModeRef.current = drawMode;
+    if (drawMode) {
+      map.doubleClickZoom.disable();
+    } else {
+      map.doubleClickZoom.enable();
+    }
+
+    const handleMapClickEvent = (event: L.LeafletMouseEvent) => {
+      if (drawMode && onAddDrawPointRef.current) {
+        L.DomEvent.stopPropagation(event);
+        onAddDrawPointRef.current(event.latlng.lat, event.latlng.lng);
+      } else if (!drawMode) {
+        onMapClickRef.current(event.latlng.lat, event.latlng.lng);
+      }
+    };
+
+    map.off('click');
+    map.on('click', handleMapClickEvent);
+    return () => {
+      map.off('click', handleMapClickEvent);
+    };
+  }, [drawMode]);
 
   // Switch cursor & Leaflet drawing class when drawMode toggles
   useEffect(() => {
@@ -479,35 +497,33 @@ export default function SatelliteMap({
     if (drawPoints.length === 0) return;
 
     drawPoints.forEach((pt, idx) => {
-      L.circleMarker(pt, {
-        radius: 5.5,
-        color: '#FFFFFF',
-        weight: 2,
-        fillColor: '#38BDF8',
-        fillOpacity: 1,
-      })
-        .bindTooltip(`P${idx + 1}`, { direction: 'top' })
-        .addTo(group);
+      // Non-interactive numbered circle marker so rapid vertex placement is never blocked
+      L.marker(pt, {
+        interactive: false,
+        icon: L.divIcon({
+          className: 'astrakrish-draw-vertex',
+          html: `<div style="width:22px;height:22px;border-radius:9999px;background:#0F2A4A;border:2px solid #FFFFFF;color:#FFFFFF;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(15,23,42,0.45);">${idx + 1}</div>`,
+          iconSize: [22, 22],
+          iconAnchor: [11, 11],
+        }),
+      }).addTo(group);
     });
 
     if (drawPoints.length === 2) {
       L.polyline(drawPoints, {
         color: '#38BDF8',
-        weight: 2.5,
-        dashArray: '5 5',
+        weight: 3,
+        dashArray: '6 5',
+        interactive: false,
       }).addTo(group);
     } else if (drawPoints.length >= 3) {
-      const areaM2 = computeGeodesicAreaM2(drawPoints);
-      const ha = (areaM2 / 10000).toFixed(2);
-      const acres = (areaM2 / 4046.856).toFixed(2);
       L.polygon(drawPoints, {
         color: '#38BDF8',
         weight: 2.5,
         fillColor: '#38BDF8',
-        fillOpacity: 0.25,
-      })
-        .bindTooltip(`Measured Field: <b>${ha} ha</b> (${acres} ac)`, { sticky: true })
-        .addTo(group);
+        fillOpacity: 0.28,
+        interactive: false,
+      }).addTo(group);
     }
   }, [drawPoints]);
 
@@ -531,6 +547,7 @@ export default function SatelliteMap({
         fillColor: aoiColor,
         fillOpacity: isOpticalBlocked ? 0.16 : 0.32,
         dashArray: isOpticalBlocked ? '6 6' : undefined,
+        interactive: !drawMode,
       }).addTo(map);
     }
   }, [
@@ -542,6 +559,7 @@ export default function SatelliteMap({
     cloudCoverOn,
     sarPenetrationOn,
     showScientificOverlays,
+    drawMode,
   ]);
 
   // Update pin marker & fly smoothly when active location changes
@@ -559,23 +577,28 @@ export default function SatelliteMap({
 
     const marker = L.marker([activeLocation.lat, activeLocation.lon], {
       icon: createPinIcon(activeLocation.isPilotField),
+      interactive: !drawMode,
     }).addTo(map);
 
-    marker.bindTooltip(
-      `<div style="font-size:12px;line-height:1.35">
-        <div style="font-weight:700">${escapeTooltipHtml(labelIsCoords ? coordText : activeLocation.label)}</div>
-        <div>${escapeTooltipHtml(!labelIsCoords ? coordText : 'India AOI (1.5 km buffer)')}</div>
-      </div>`,
-      { direction: 'top' }
-    );
+    if (!drawMode) {
+      marker.bindTooltip(
+        `<div style="font-size:12px;line-height:1.35">
+          <div style="font-weight:700">${escapeTooltipHtml(labelIsCoords ? coordText : activeLocation.label)}</div>
+          <div>${escapeTooltipHtml(!labelIsCoords ? coordText : 'India AOI (1.5 km buffer)')}</div>
+        </div>`,
+        { direction: 'top' }
+      );
+    }
     pinRef.current = marker;
 
-    const targetZoom =
-      activeLocation.zoom ?? Math.max(map.getZoom(), activeLocation.isPilotField ? 13 : 11);
-    map.flyTo([activeLocation.lat, activeLocation.lon], targetZoom, {
-      duration: 0.85,
-    });
-  }, [activeLocation]);
+    if (!drawMode) {
+      const targetZoom =
+        activeLocation.zoom ?? Math.max(map.getZoom(), activeLocation.isPilotField ? 13 : 11);
+      map.flyTo([activeLocation.lat, activeLocation.lon], targetZoom, {
+        duration: 0.85,
+      });
+    }
+  }, [activeLocation, drawMode]);
 
   const isOpticalBlocked = showScientificOverlays && cloudCoverOn && !sarPenetrationOn;
   const legend = LAYER_LEGENDS[layerMode];

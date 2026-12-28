@@ -8,7 +8,7 @@ import {
   type FormEvent,
   type ReactNode,
 } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import katex from 'katex';
 import 'katex/dist/katex.min.css';
 import {
@@ -518,6 +518,8 @@ export default function Doctor() {
   const { isAuthenticated, token, updatePreferences } = useAuth();
   const { language: langCode, meta: langMeta, setLanguage: setGlobalLanguage, t } = useLanguage();
   const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const consumedQueryRef = useRef(false);
 
   const [initialStore] = useState<{ sessions: ChatSession[]; activeId: string }>(() => {
     const loaded = loadSavedSessions(location.name, location.state, mode);
@@ -581,7 +583,8 @@ export default function Doctor() {
   const [extractingVideo, setExtractingVideo] = useState(false);
   const [mediaFrames, setMediaFrames] = useState<ExtractedFrame[]>([]);
   const [listening, setListening] = useState(false);
-  const [voiceReplyOn, setVoiceReplyOn] = useState(true);
+  // Default Auto Voice OFF in Scientist Mode (keep ON in Farmer Mode)
+  const [voiceReplyOn, setVoiceReplyOn] = useState(() => mode !== 'scientist');
   const [loadingTtsMessageId, setLoadingTtsMessageId] = useState<string | null>(null);
   const [speakingMessageId, setSpeakingMessageId] = useState<string | null>(null);
   const [copiedMessageId, setCopiedMessageId] = useState<string | null>(null);
@@ -717,6 +720,15 @@ export default function Doctor() {
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages.length, sending]);
+
+  // Clear ?crop=...&plot=... query params once consumed so revisiting/switching threads never duplicates
+  useEffect(() => {
+    if (consumedQueryRef.current) return;
+    if (searchParams.get('crop') || searchParams.get('plot') || searchParams.get('loc')) {
+      consumedQueryRef.current = true;
+      navigate('/doctor', { replace: true });
+    }
+  }, [searchParams, navigate]);
 
   // Stop active audio / speech and revoke cached audio + media blob URLs on unmount
   useEffect(() => {
@@ -858,7 +870,8 @@ export default function Doctor() {
 
       setLoadingTtsMessageId(msgId);
       try {
-        const audioUrl = await fetchTtsAudioUrl(text, language);
+        const cleanSpeechText = stripMarkdownForSpeech(text);
+        const audioUrl = await fetchTtsAudioUrl(cleanSpeechText, language);
         if (speechTokenRef.current !== token) {
           URL.revokeObjectURL(audioUrl);
           return;

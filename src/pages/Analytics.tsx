@@ -32,10 +32,28 @@ const PHENOLOGY_STAGES: GrowthStage[] = [
 export default function Analytics() {
   const { isDark } = useTheme();
   const { location } = useActiveLocation();
-  const [selectedId, setSelectedId] = useState<string>(PILOT_FIELDS[0].id);
-  const [aoiWeather, setAoiWeather] = useState<IrrigationSummary | null>(null);
+  // Default to Active User AOI so /science always stays synced with /map's active location/plot
+  const [selectedId, setSelectedId] = useState<string>('ACTIVE-USER-AOI');
+  const [weatherState, setWeatherState] = useState<{
+    plotId: string;
+    data: IrrigationSummary;
+  } | null>(null);
 
   const activeUserAoi = useMemo<Omit<PilotField, 'crop'> & { crop: string }>(() => {
+    const matchedPilot = PILOT_FIELDS.find(
+      (f) =>
+        f.name.toLowerCase() === location.name.toLowerCase() ||
+        (Math.abs(f.center[0] - location.lat) < 0.005 &&
+          Math.abs(f.center[1] - location.lon) < 0.005)
+    );
+    if (matchedPilot) {
+      return {
+        ...matchedPilot,
+        id: 'ACTIVE-USER-AOI',
+        name: `${matchedPilot.name} — Active AOI`,
+      };
+    }
+
     const baseNdvi = location.ndvi ?? 0.68;
     const baseSmi = location.smi ?? 52;
     const baseNdmi = Number(((baseSmi - 22) / 150).toFixed(2));
@@ -83,18 +101,22 @@ export default function Analytics() {
   const currentStageIdx = PHENOLOGY_STAGES.indexOf(selectedField.growthStage);
   const radarMetrics = computeDualPolRadarMetrics(selectedField.sarVvDb, selectedField.sarVhDb);
 
+  const selectedLat = selectedField.center[0];
+  const selectedLon = selectedField.center[1];
+  const aoiWeather = weatherState?.plotId === selectedField.id ? weatherState.data : null;
+
   useEffect(() => {
-    const [targetLat, targetLon] = selectedField.center;
     let cancelled = false;
-    void fetch8DayWaterBalance(targetLat, targetLon, selectedField.kc, selectedField.smi).then(
+    const plotId = selectedField.id;
+    void fetch8DayWaterBalance(selectedLat, selectedLon, selectedField.kc, selectedField.smi).then(
       (res) => {
-        if (!cancelled) setAoiWeather(res);
+        if (!cancelled) setWeatherState({ plotId, data: res });
       }
     );
     return () => {
       cancelled = true;
     };
-  }, [selectedField.center, selectedField.kc, selectedField.smi]);
+  }, [selectedField.id, selectedLat, selectedLon, selectedField.kc, selectedField.smi]);
 
   const axisColor = isDark ? '#94A3B8' : '#475569';
   const gridColor = isDark ? '#1E293B' : '#E2E8F0';

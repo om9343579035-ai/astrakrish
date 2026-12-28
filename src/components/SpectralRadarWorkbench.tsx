@@ -18,7 +18,7 @@ const PRESETS: { id: string; label: string; values: BandState }[] = [
   {
     id: 'healthy',
     label: 'Healthy Wheat',
-    values: { b02: 0.04, b03: 0.07, b04: 0.05, b08: 0.48, b8a: 0.5, b11: 0.21, b12: 0.11, vvDb: -10.4, vhDb: -16.1 },
+    values: { b02: 0.04, b03: 0.07, b04: 0.05, b08: 0.48, b8a: 0.5, b11: 0.21, b12: 0.11, vvDb: -10.5, vhDb: -17.0 },
   },
   {
     id: 'stressed',
