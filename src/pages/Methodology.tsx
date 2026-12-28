@@ -151,13 +151,10 @@ export default function Methodology() {
           <div className="mt-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4 text-xs dark:border-[#1E293B] dark:bg-[#0B1120]">
             <p className="text-sm font-extrabold text-[#0F172A] dark:text-[#F1F5F9]">Hariom Gupta</p>
             <p className="mt-1 font-semibold text-[#15803D] dark:text-[#22C55E]">
-              Engineered by Hariom Gupta • B.Tech CSE (AIML), LNCTE Bhopal
+              B.Tech AIML • Lakshmi Narayan College of Technology Excellence (LNCTE), Bhopal
             </p>
             <p className="mt-1.5 text-[#475569] dark:text-[#94A3B8]">
               Full-Stack AI, Remote Sensing &amp; Precision Agri-Tech Architecture
-            </p>
-            <p className="text-[#475569] dark:text-[#94A3B8]">
-              Lakshmi Narain College of Technology Excellence (LNCTE), Bhopal (M.P.)
             </p>
           </div>
         </div>

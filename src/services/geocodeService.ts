@@ -5,6 +5,7 @@ export interface GeocodedPlace {
   displayName: string;
   district?: string;
   state: string;
+  countryCode?: string;
   lat: number;
   lon: number;
   type?: string;
@@ -119,6 +120,7 @@ interface BackendReverseResponse {
   displayName: string;
   district?: string;
   state: string;
+  country_code?: string;
   lat: number;
   lng: number;
   source?: string;
@@ -129,6 +131,7 @@ interface BigDataCloudResponse {
   city?: string;
   principalSubdivision?: string;
   countryName?: string;
+  countryCode?: string;
   localityInfo?: {
     administrative?: Array<{ name?: string; description?: string; adminLevel?: number }>;
   };
@@ -150,12 +153,13 @@ export async function searchIndiaLocations(query: string): Promise<GeocodedPlace
 
     if (res.ok) {
       const data = (await res.json()) as { results?: BackendSearchItem[] };
-      if (Array.isArray(data.results) && data.results.length > 0) {
+      if (Array.isArray(data.results)) {
         return data.results.map((item) => ({
           name: item.name,
           displayName: item.displayName,
           district: item.district ?? '',
           state: item.state || 'India',
+          countryCode: 'in',
           lat: Number(item.lat),
           lon: Number(item.lng),
           type: item.type,
@@ -224,12 +228,14 @@ export async function reverseGeocodeIndia(lat: number, lon: number): Promise<Geo
 
     if (res.ok) {
       const data = (await res.json()) as BackendReverseResponse;
-      if (data && data.name && !isCoordinateLabel(data.name)) {
+      if (data) {
+        const cc = (data.country_code ?? '').toLowerCase();
         return {
-          name: data.name,
+          name: data.name || `${lat.toFixed(3)}°N, ${lon.toFixed(3)}°E`,
           displayName: data.displayName || `${data.name}, ${data.state}, India`,
           district: data.district ?? '',
-          state: data.state || 'India',
+          state: data.state || '',
+          countryCode: cc,
           lat: Number(data.lat ?? lat),
           lon: Number(data.lng ?? lon),
           source: 'ASTRAKRISH Geocoder',
@@ -257,12 +263,26 @@ export async function reverseGeocodeIndia(lat: number, lon: number): Promise<Geo
         data.principalSubdivision?.trim() ||
         '';
       const state = data.principalSubdivision?.trim() || 'India';
+      const cc = (data.countryCode ?? '').trim().toLowerCase();
+      if (cc !== 'in') {
+        return {
+          name: name || 'Outside India',
+          displayName: data.countryName || 'Outside Indian land boundary',
+          district,
+          state,
+          countryCode: cc,
+          lat,
+          lon,
+          source: 'BigDataCloud',
+        };
+      }
       if (name && !isCoordinateLabel(name)) {
         return {
           name,
           displayName: [name, district, state, 'India'].filter(Boolean).join(', '),
           district,
           state,
+          countryCode: 'in',
           lat,
           lon,
           source: 'BigDataCloud',
@@ -275,8 +295,9 @@ export async function reverseGeocodeIndia(lat: number, lon: number): Promise<Geo
 
   return {
     name: `${lat.toFixed(3)}°N, ${lon.toFixed(3)}°E`,
-    displayName: 'India (Coordinate Pin)',
-    state: 'India',
+    displayName: 'Unresolved coordinate',
+    state: '',
+    countryCode: '',
     lat,
     lon,
     source: 'Coordinates',

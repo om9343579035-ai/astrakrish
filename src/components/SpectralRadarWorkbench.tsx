@@ -28,7 +28,7 @@ const PRESETS: { id: string; label: string; values: BandState }[] = [
   {
     id: 'paddy',
     label: 'Flooded Paddy',
-    values: { b02: 0.05, b03: 0.09, b04: 0.07, b08: 0.29, b8a: 0.31, b11: 0.11, b12: 0.06, vvDb: -6.2, vhDb: -15.9 },
+    values: { b02: 0.05, b03: 0.09, b04: 0.07, b08: 0.29, b8a: 0.31, b11: 0.11, b12: 0.06, vvDb: -8.0, vhDb: -17.0 },
   },
   {
     id: 'burn',

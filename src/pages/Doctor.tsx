@@ -144,6 +144,25 @@ function createNewSession(
   };
 }
 
+function inferSessionMode(s: ChatSession): 'farmer' | 'scientist' {
+  // Legacy sessions without sessionMode OR containing casual Farmer/Hinglish text always map to 'farmer'
+  if (!s.sessionMode) return 'farmer';
+  const sampleText = [
+    s.title || '',
+    ...s.messages.slice(0, 4).map((m) => m.text || ''),
+  ]
+    .join(' ')
+    .toLowerCase();
+  if (
+    /ram ram|kisan bhai|namaste kisan|bhai\b|sinchai|mitti ki nami|patte peele|neem oil/i.test(
+      sampleText
+    )
+  ) {
+    return 'farmer';
+  }
+  return s.sessionMode === 'scientist' ? 'scientist' : 'farmer';
+}
+
 function loadSavedSessions(
   fallbackLoc: string,
   fallbackState: string,
@@ -157,7 +176,7 @@ function loadSavedSessions(
     if (Array.isArray(parsed) && parsed.length > 0) {
       return parsed
         .filter((s) => s && typeof s.id === 'string' && Array.isArray(s.messages))
-        .map((s) => ({ ...s, sessionMode: s.sessionMode ?? 'farmer' }));
+        .map((s) => ({ ...s, sessionMode: inferSessionMode(s) }));
     }
   } catch {
     // Ignore storage read issues
@@ -546,9 +565,9 @@ export default function Doctor() {
   const [input, setInput] = useState(() => {
     const crop = searchParams.get('crop');
     if (!crop) return '';
-    const locParam = searchParams.get('loc') || location.name;
+    const locParam = searchParams.get('plot') || searchParams.get('loc') || location.name;
     if (mode === 'scientist') {
-      return `Perform SAR-optical stress assessment (linear Dual-Pol RVI / Mandal et al. 2020), FAO-56 Kc/ETc water balance, and technical pathology review for ${crop} near ${locParam}.`;
+      return `Perform SAR-optical stress assessment (linear Dual-Pol RVI / GRD RVI4 proxy), FAO-56 Kc/ETc water balance, and technical pathology review for ${crop} near ${locParam}.`;
     }
     if (langCode === 'hi') {
       return `${locParam} के पास ${crop} की फ़सल के लिए कीट रोकथाम, रोग चेतावनी और सिंचाई सलाह दें।`;
@@ -575,9 +594,9 @@ export default function Doctor() {
   const speechTokenRef = useRef<number>(0);
   const sendingRef = useRef<boolean>(false);
 
-  // Filter saved chats cleanly by active mode so Farmer & Scientist threads never mix
+  // Strictly filter saved chats by active mode (legacy/Hinglish threads stay in Farmer Mode only)
   const modeSessions = useMemo(
-    () => sessions.filter((s) => (s.sessionMode ?? 'farmer') === mode),
+    () => sessions.filter((s) => inferSessionMode(s) === mode),
     [sessions, mode]
   );
 
@@ -1375,7 +1394,7 @@ export default function Doctor() {
               </div>
             </div>
 
-            {/* Language + Voice Controls */}
+            {/* Language + Voice Controls (Navbar already displays locked Technical English in Scientist Mode) */}
             <div className="flex flex-wrap items-center gap-2">
               {speakingMessageId && (
                 <button
@@ -1388,15 +1407,7 @@ export default function Doctor() {
                 </button>
               )}
 
-              {mode === 'scientist' ? (
-                <div
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#0F2A4A]/25 bg-[#0F2A4A]/5 px-2.5 py-2 text-xs font-bold text-[#0F2A4A] dark:border-[#38BDF8]/35 dark:bg-[#38BDF8]/10 dark:text-[#38BDF8]"
-                  title="Scientist Mode uses standardized technical English terminology"
-                >
-                  <Languages className="h-3.5 w-3.5" />
-                  <span>Technical English</span>
-                </div>
-              ) : (
+              {mode !== 'scientist' && (
                 <div className="inline-flex items-center gap-1.5 rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] px-2.5 py-1.5 text-xs dark:border-[#334155] dark:bg-[#0B1120]">
                   <Languages className="h-3.5 w-3.5 text-[#0F2A4A] dark:text-[#38BDF8]" />
                   <select

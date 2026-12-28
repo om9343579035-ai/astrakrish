@@ -28,6 +28,11 @@
   z-index: 0;
 }
 
+.leaflet-container.astrakrish-drawing,
+.leaflet-container.astrakrish-drawing * {
+  cursor: crosshair !important;
+}
+
 .dark .leaflet-container {
   background: #0f172a;
 }

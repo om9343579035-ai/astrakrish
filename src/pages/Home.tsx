@@ -33,6 +33,7 @@ export default function Home() {
   const [results, setResults] = useState<GeocodedPlace[]>([]);
   const [searching, setSearching] = useState(false);
   const [showDropdown, setShowDropdown] = useState(false);
+  const [searchError, setSearchError] = useState<string | null>(null);
   const debounceRef = useRef<number | null>(null);
 
   const navigate = useNavigate();
@@ -87,13 +88,16 @@ export default function Home() {
       return;
     }
     setSearching(true);
+    setSearchError(null);
     const matches = await searchIndiaLocations(trimmed);
     setSearching(false);
     if (matches.length > 0) {
       handleChoosePlace(matches[0]);
       return;
     }
-    navigate(`/map?q=${encodeURIComponent(trimmed)}`);
+    setSearchError(
+      `No Indian location found matching "${trimmed}". Check the city/state spelling or try a 6-digit pincode.`
+    );
   };
 
   const handleQuickCity = (name: string, lat: number, lon: number, state = 'India') => {
@@ -145,6 +149,7 @@ export default function Home() {
                   }}
                   onChange={(e) => {
                     setSearchQuery(e.target.value);
+                    setSearchError(null);
                     setShowDropdown(true);
                   }}
                   placeholder={t('homeSearchPlaceholder')}
@@ -167,6 +172,12 @@ export default function Home() {
                 )}
               </button>
             </form>
+
+            {searchError && (
+              <p className="mt-2 rounded-lg border border-[#D97706]/35 bg-[#FFFBEB] px-3 py-1.5 text-xs font-semibold text-[#B45309] dark:border-[#F59E0B]/40 dark:bg-[#451A03]/50 dark:text-[#FCD34D]">
+                {searchError}
+              </p>
+            )}
 
             {showDropdown && displayedResults.length > 0 && (
               <div className="absolute left-0 right-0 top-full z-[900] mt-2 max-h-72 overflow-y-auto rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-2 shadow-xl dark:border-[#1E293B] dark:bg-[#111827]">

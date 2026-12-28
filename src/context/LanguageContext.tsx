@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useState, type ReactNode } from 'react';
 import { TRANSLATIONS, type TranslationDict } from '../i18n/translations';
 import { LANGUAGE_META, type LanguageCode, type LanguageMeta } from '../i18n/types';
+import { useAppMode } from './ModeContext';
 
 export const LANGUAGE_STORAGE_KEY = 'astrakrish_language_v1';
 
@@ -41,9 +42,13 @@ interface LanguageContextValue {
 const LanguageContext = createContext<LanguageContextValue | undefined>(undefined);
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
+  const { isScientist } = useAppMode();
   const initial = readInitialLanguage();
   const [language, setLanguageState] = useState<LanguageCode>(initial.code);
   const [hasChosenLanguage, setHasChosenLanguage] = useState<boolean>(initial.chosen);
+
+  // Force effective language to 'en' in Scientist Mode without overwriting saved Farmer language
+  const effectiveLanguage: LanguageCode = isScientist ? 'en' : language;
 
   const setLanguage = useCallback((code: LanguageCode, persistChosen = true) => {
     if (!VALID_CODES.has(code)) return;
@@ -60,7 +65,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
 
   const t = useCallback(
     (key: keyof TranslationDict, vars?: Record<string, string>): string => {
-      const dict = TRANSLATIONS[language] ?? TRANSLATIONS.en;
+      const dict = TRANSLATIONS[effectiveLanguage] ?? TRANSLATIONS.en;
       let text = dict[key] || TRANSLATIONS.en[key] || String(key);
       if (vars) {
         for (const [k, v] of Object.entries(vars)) {
@@ -69,14 +74,14 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
       }
       return text;
     },
-    [language]
+    [effectiveLanguage]
   );
 
   return (
     <LanguageContext.Provider
       value={{
-        language,
-        meta: LANGUAGE_META[language],
+        language: effectiveLanguage,
+        meta: LANGUAGE_META[effectiveLanguage],
         hasChosenLanguage,
         setLanguage,
         t,

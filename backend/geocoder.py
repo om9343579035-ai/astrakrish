@@ -268,6 +268,64 @@ async def _resolve_indian_pincode(client: httpx.AsyncClient, pincode: str) -> Op
         return None
 
 
+INDIAN_STATE_NAMES = [
+    "andhra pradesh",
+    "arunachal pradesh",
+    "assam",
+    "bihar",
+    "chhattisgarh",
+    "goa",
+    "gujarat",
+    "haryana",
+    "himachal pradesh",
+    "jharkhand",
+    "karnataka",
+    "kerala",
+    "madhya pradesh",
+    "maharashtra",
+    "manipur",
+    "meghalaya",
+    "mizoram",
+    "nagaland",
+    "odisha",
+    "orissa",
+    "punjab",
+    "rajasthan",
+    "sikkim",
+    "tamil nadu",
+    "telangana",
+    "tripura",
+    "uttar pradesh",
+    "uttarakhand",
+    "west bengal",
+    "delhi",
+    "jammu and kashmir",
+    "ladakh",
+    "puducherry",
+    "chandigarh",
+]
+
+
+def _extract_requested_state(query: str) -> tuple[str, Optional[str]]:
+    """If query includes an explicit Indian state name (e.g. 'durgapur bihar'), return (place_q, state_name)."""
+    lower = re.sub(r"[,]+", " ", query.lower()).strip()
+    for state in sorted(INDIAN_STATE_NAMES, key=len, reverse=True):
+        pattern = rf"\b{re.escape(state)}\b"
+        if re.search(pattern, lower):
+            stripped = re.sub(pattern, "", lower).strip(" ,-")
+            if stripped:
+                return stripped, state
+    return query.strip(), None
+
+
+def _matches_state(item: Dict[str, Any], target_state: str) -> bool:
+    item_state = str(item.get("state") or "").lower()
+    display = str(item.get("displayName") or "").lower()
+    if target_state == "orissa":
+        return "odisha" in item_state or "orissa" in item_state or "odisha" in display
+    return target_state in item_state or target_state in display
+
+
 async def search_india(query: str) -> List[Dict[str, Any]]:
     """Search Indian villages, tehsils, blocks, cities, and 6-digit pincodes."""
     cleaned = query.strip()
@@ -284,7 +342,7 @@ async def search_india(query: str) -> List[Dict[str, Any]]:
 
     async with httpx.AsyncClient(headers=headers, timeout=timeout, follow_redirects=True) as client:
         pincode_meta: Optional[Dict[str, str]] = None
-        effective_query = cleaned
+        effective_query, requested_state = _extract_requested_state(cleaned)
 
         if PINCODE_PATTERN.match(cleaned):
             pincode_meta = await _resolve_indian_pincode(client, cleaned)
@@ -299,9 +357,14 @@ async def search_india(query: str) -> List[Dict[str, Any]]:
         # Query Tier 1 (Open-Meteo) & Tier 2 (Photon) in parallel for speed & rural village recall
         om_res, ph_res = await asyncio.gather(
             _fetch_open_meteo(client, effective_query),
-            _fetch_photon(client, effective_query),
+            _fetch_photon(client, cleaned if requested_state else effective_query),
         )
         combined = [*om_res, *ph_res]
+
+        # If state was explicitly requested, also query Nominatim with full string for better village/state recall
+        if requested_state:
+            nom_state = await _fetch_nominatim(client, cleaned)
+            combined.extend(nom_state)
 
         # If pincode search yielded sparse hits for the Post Office name, broaden to District + State
         if pincode_meta and len(combined) < 2 and pincode_meta["district"]:
@@ -313,11 +376,16 @@ async def search_india(query: str) -> List[Dict[str, Any]]:
             combined.extend([*om_dist, *ph_dist])
 
         # Tier 3 (Nominatim) fallback if results are still empty/sparse
-        if len(combined) < 2:
+        if len(combined) < 2 and not requested_state:
             nom_res = await _fetch_nominatim(client, effective_query)
             combined.extend(nom_res)
 
-        deduped = _deduplicate_places(combined, max_results=6)
+        if requested_state:
+            # Strictly filter to matches inside the requested state (never silently return another state's city!)
+            state_matches = [item for item in combined if _matches_state(item, requested_state)]
+            deduped = _deduplicate_places(state_matches, max_results=6)
+        else:
+            deduped = _deduplicate_places(combined, max_results=6)
 
         # Enrich pincode matches with exact Post Office / District / State metadata
         if pincode_meta and deduped:
@@ -378,13 +446,38 @@ async def reverse_geocode_india(lat: float, lng: float) -> Dict[str, Any]:
                     or str(data.get("principalSubdivision") or "").strip()
                 )
                 state = str(data.get("principalSubdivision") or "India").strip()
-                if name:
+                country_code = str(data.get("countryCode") or "").strip().lower()
+                if country_code and country_code != "in":
+                    result = {
+                        "name": name or "Outside India",
+                        "displayName": str(data.get("countryName") or "Outside India"),
+                        "district": district,
+                        "state": state,
+                        "country_code": country_code,
+                        "lat": round(lat, 5),
+                        "lng": round(lng, 5),
+                        "source": "BigDataCloud",
+                    }
+                elif not country_code:
+                    # Ocean / non-sovereign waters return empty countryCode
+                    result = {
+                        "name": "Water / Outside India",
+                        "displayName": "Outside Indian land boundary",
+                        "district": "",
+                        "state": "",
+                        "country_code": "",
+                        "lat": round(lat, 5),
+                        "lng": round(lng, 5),
+                        "source": "BigDataCloud",
+                    }
+                elif name:
                     display_parts = [p for p in [name, district, state, "India"] if p]
                     result = {
                         "name": name,
                         "displayName": ", ".join(dict.fromkeys(display_parts)),
                         "district": district,
                         "state": state,
+                        "country_code": "in",
                         "lat": round(lat, 5),
                         "lng": round(lng, 5),
                         "source": "BigDataCloud",
@@ -421,12 +514,25 @@ async def reverse_geocode_india(lat: float, lng: float) -> Dict[str, Any]:
                     ).strip()
                     district = str(addr.get("state_district") or addr.get("county") or "").strip()
                     state = str(addr.get("state") or "India").strip()
-                    if name:
+                    country_code = str(addr.get("country_code") or "").strip().lower()
+                    if country_code != "in":
+                        result = {
+                            "name": name or "Outside India",
+                            "displayName": str(data.get("display_name") or "Outside India"),
+                            "district": district,
+                            "state": state,
+                            "country_code": country_code,
+                            "lat": round(lat, 5),
+                            "lng": round(lng, 5),
+                            "source": "Nominatim",
+                        }
+                    elif name:
                         result = {
                             "name": name,
                             "displayName": str(data.get("display_name") or f"{name}, {state}, India"),
                             "district": district,
                             "state": state,
+                            "country_code": "in",
                             "lat": round(lat, 5),
                             "lng": round(lng, 5),
                             "source": "Nominatim",
@@ -437,9 +543,10 @@ async def reverse_geocode_india(lat: float, lng: float) -> Dict[str, Any]:
     if not result:
         result = {
             "name": f"{lat:.3f}°N, {lng:.3f}°E",
-            "displayName": "India (Coordinate Pin)",
+            "displayName": "Unresolved coordinate",
             "district": "",
-            "state": "India",
+            "state": "",
+            "country_code": "",
             "lat": round(lat, 5),
             "lng": round(lng, 5),
             "source": "Coordinates",

@@ -278,6 +278,7 @@ export default function Dashboard() {
   const [sarPenetrationOn, setSarPenetrationOn] = useState<boolean>(true);
   const [curtainEnabled, setCurtainEnabled] = useState<boolean>(false);
   const [indiaBoundsToast, setIndiaBoundsToast] = useState<string | null>(null);
+  const [searchMessage, setSearchMessage] = useState<string | null>(null);
   const [waterData, setWaterData] = useState<IrrigationSummary | null>(null);
   const [loadingWeather, setLoadingWeather] = useState<boolean>(false);
   const [geocodingPin, setGeocodingPin] = useState<boolean>(false);
@@ -702,17 +703,8 @@ export default function Dashboard() {
         window.setTimeout(() => setIndiaBoundsToast(null), 4000);
         return;
       }
-      setSelectedField(null);
-      setGeocodingPin(true);
-      setActiveLocation({
-        label: 'Locating place…',
-        sublabel: `${lat.toFixed(4)}°N, ${lon.toFixed(4)}°E`,
-        lat,
-        lon,
-        isPilotField: false,
-        cloudCoverPct: 38,
-      });
 
+      setGeocodingPin(true);
       if (clickDebounceRef.current !== null) {
         window.clearTimeout(clickDebounceRef.current);
       }
@@ -720,6 +712,17 @@ export default function Dashboard() {
       clickDebounceRef.current = window.setTimeout(() => {
         void (async () => {
           const place = await reverseGeocodeIndia(lat, lon);
+          // Strict ISO country validation: reject ocean or neighboring countries (PK, CN, NP, BD, LK)
+          if ((place.countryCode ?? '').toLowerCase() !== 'in') {
+            setGeocodingPin(false);
+            setIndiaBoundsToast(
+              'AstraKrish EO coverage is calibrated for Indian agricultural zones.'
+            );
+            window.setTimeout(() => setIndiaBoundsToast(null), 4000);
+            return;
+          }
+
+          setSelectedField(null);
           setActiveLocation({
             label: place.name,
             sublabel: place.displayName,
@@ -748,6 +751,7 @@ export default function Dashboard() {
   const handleChoosePlace = (place: GeocodedPlace) => {
     setSelectedField(null);
     setSearchText(place.name);
+    setSearchMessage(null);
     setShowDropdown(false);
     setActiveLocation({
       label: place.name,
@@ -778,12 +782,17 @@ export default function Dashboard() {
       return;
     }
     setSearching(true);
+    setSearchMessage(null);
     const matches = await searchIndiaLocations(trimmed);
     setSearching(false);
     setSearchResults(matches);
     setShowDropdown(true);
     if (matches.length > 0) {
       handleChoosePlace(matches[0]);
+    } else {
+      setSearchMessage(
+        `No Indian location found for "${trimmed}". Check the city/state spelling or try a 6-digit pincode.`
+      );
     }
   };
 
@@ -1133,6 +1142,7 @@ export default function Dashboard() {
             }}
             onChange={(e) => {
               setSearchText(e.target.value);
+              setSearchMessage(null);
               setShowDropdown(true);
             }}
             placeholder={t('searchVillagePlaceholder')}
@@ -1148,6 +1158,12 @@ export default function Dashboard() {
           <span>{t('findBtn')}</span>
         </button>
       </form>
+
+      {searchMessage && (
+        <p className="mt-1.5 text-[11px] font-semibold text-[#B45309] dark:text-[#FCD34D]">
+          {searchMessage}
+        </p>
+      )}
 
       {showDropdown && displayedSearchResults.length > 0 && (
         <div className="absolute left-0 right-0 top-full z-[1100] mt-1.5 max-h-72 overflow-y-auto rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-1.5 shadow-xl dark:border-[#1E293B] dark:bg-[#111827]">
@@ -1245,7 +1261,8 @@ export default function Dashboard() {
   /* =====================================================================
      FARMER MODE — Clean, Warm, Jargon-Free Card Layout
      ===================================================================== */
-  const stateSuggestionBanner = suggestedLangCode ? (
+  const stateSuggestionBanner =
+    !isScientist && suggestedLangCode ? (
     <div className="no-print flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#0F2A4A]/20 bg-[#EFF6FF] px-4 py-2.5 text-xs dark:border-[#38BDF8]/30 dark:bg-[#0C4A6E]/30">
       <div className="flex items-center gap-2 font-semibold text-[#0F2A4A] dark:text-[#E0F2FE]">
         <Globe2 className="h-4 w-4 shrink-0 text-[#0284C7] dark:text-[#38BDF8]" />

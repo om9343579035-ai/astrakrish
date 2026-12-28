@@ -258,11 +258,16 @@ export default function SatelliteMap({
     };
   }, []);
 
-  // Switch cursor when drawMode toggles
+  // Switch cursor & Leaflet drawing class when drawMode toggles
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
     el.style.cursor = drawMode ? 'crosshair' : '';
+    if (drawMode) {
+      el.classList.add('astrakrish-drawing');
+    } else {
+      el.classList.remove('astrakrish-drawing');
+    }
   }, [drawMode]);
 
   // Switch Basemap (Satellite / Hybrid / ISRO Bhuvan with Esri fallback / Street)
@@ -434,30 +439,36 @@ export default function SatelliteMap({
         fillColor: color,
         fillOpacity: isOpticalBlocked ? 0.2 : isSelected ? 0.5 : 0.34,
         dashArray: isOpticalBlocked ? '6 6' : undefined,
+        interactive: !drawMode,
       });
 
-      poly.on('click', (e: L.LeafletMouseEvent) => {
-        if (drawModeRef.current && onAddDrawPointRef.current) {
+      if (!drawMode) {
+        poly.on('click', (e: L.LeafletMouseEvent) => {
           L.DomEvent.stopPropagation(e);
-          onAddDrawPointRef.current(e.latlng.lat, e.latlng.lng);
-          return;
-        }
-        L.DomEvent.stopPropagation(e);
-        onSelectFieldRef.current(field);
-      });
+          onSelectFieldRef.current(field);
+        });
 
-      poly.bindTooltip(
-        `<div style="font-size:12px;line-height:1.4">
-          <div style="font-weight:700">${escapeTooltipHtml(field.name)}</div>
-          <div>Crop: <b>${escapeTooltipHtml(field.crop)}</b> • ${escapeTooltipHtml(field.growthStage)}</div>
-          <div>NDVI: <b>${field.ndvi}</b> • NDMI: <b>${field.ndmi}</b></div>
-        </div>`,
-        { sticky: true }
-      );
+        poly.bindTooltip(
+          `<div style="font-size:12px;line-height:1.4">
+            <div style="font-weight:700">${escapeTooltipHtml(field.name)}</div>
+            <div>Crop: <b>${escapeTooltipHtml(field.crop)}</b> • ${escapeTooltipHtml(field.growthStage)}</div>
+            <div>NDVI: <b>${field.ndvi}</b> • NDMI: <b>${field.ndmi}</b></div>
+          </div>`,
+          { sticky: true }
+        );
+      }
 
       poly.addTo(group);
     });
-  }, [fields, selectedFieldId, layerMode, cloudCoverOn, sarPenetrationOn, showScientificOverlays]);
+  }, [
+    fields,
+    selectedFieldId,
+    layerMode,
+    cloudCoverOn,
+    sarPenetrationOn,
+    showScientificOverlays,
+    drawMode,
+  ]);
 
   // Render custom drawn polygon & vertices (Measure Field Area tool)
   useEffect(() => {
@@ -574,14 +585,14 @@ export default function SatelliteMap({
   return (
     <div
       ref={wrapperRef}
-      className={`relative ${heightClass} w-full overflow-hidden rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] shadow-sm dark:border-[#1E293B] dark:bg-[#111827]`}
+      className={`relative isolate ${heightClass} w-full overflow-hidden rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] shadow-sm dark:border-[#1E293B] dark:bg-[#111827]`}
     >
-      <div ref={containerRef} className="h-full w-full" />
+      <div ref={containerRef} className="relative z-0 h-full w-full" />
 
       {/* Interactive SAR vs Optical Split-Screen Curtain Slider (Scientist Mode) */}
       {showScientificOverlays && curtainEnabled && (
         <div
-          className="pointer-events-none absolute inset-0 z-[410] select-none overflow-hidden"
+          className="pointer-events-none absolute inset-0 z-[450] select-none overflow-hidden"
           onPointerMove={(e) => {
             if (!draggingCurtainRef.current || !wrapperRef.current) return;
             const rect = wrapperRef.current.getBoundingClientRect();
@@ -592,24 +603,32 @@ export default function SatelliteMap({
             draggingCurtainRef.current = false;
           }}
         >
-          {/* Left Clipped Layer: Optical Sentinel-2 (Cloud-Obscured Monsoon Deck) */}
+          {/* Left Clipped Layer: Optical Sentinel-2 — Cloud Obscured */}
           <div
             className="absolute inset-0"
             style={{
               clipPath: `inset(0 ${100 - curtainPct}% 0 0)`,
               background:
-                'repeating-radial-gradient(circle at 22% 30%, rgba(241,245,249,0.92) 0, rgba(226,232,240,0.88) 70px, rgba(203,213,225,0.82) 150px)',
-              backdropFilter: 'blur(4px) grayscale(0.45)',
+                'repeating-radial-gradient(circle at 22% 30%, rgba(241,245,249,0.92) 0, rgba(226,232,240,0.88) 70px, rgba(203,213,225,0.84) 150px)',
+              backdropFilter: 'blur(5px) grayscale(0.55)',
             }}
           >
-            <div className="absolute left-3 top-14 rounded-lg border border-[#475569]/40 bg-[#0F172A]/85 px-2.5 py-1 text-[10px] font-bold text-white shadow-md">
-              Optical Sentinel-2 (Cloud-Obscured)
+            <div className="absolute left-3 top-14 rounded-lg border border-[#475569]/40 bg-[#0F172A]/90 px-2.5 py-1 text-[10px] font-bold text-white shadow-md">
+              Optical Sentinel-2 — Cloud Obscured
             </div>
           </div>
 
-          {/* Right Label: All-Weather SAR / NDVI Penetration */}
-          <div className="absolute right-3 top-14 rounded-lg border border-[#15803D]/50 bg-[#052E16]/85 px-2.5 py-1 text-[10px] font-bold text-[#86EFAC] shadow-md">
-            All-Weather C-Band SAR (EOS-04 / S1) / NDVI
+          {/* Right Clipped Tint + Label: All-Weather C-Band SAR / NDVI Stress Layer */}
+          <div
+            className="absolute inset-0"
+            style={{
+              clipPath: `inset(0 0 0 ${curtainPct}%)`,
+              background: 'rgba(15, 42, 74, 0.14)',
+            }}
+          >
+            <div className="absolute right-3 top-14 rounded-lg border border-[#15803D]/50 bg-[#052E16]/90 px-2.5 py-1 text-[10px] font-bold text-[#86EFAC] shadow-md">
+              All-Weather C-Band SAR / NDVI Stress Layer
+            </div>
           </div>
 
           {/* Draggable Vertical Curtain Divider */}
