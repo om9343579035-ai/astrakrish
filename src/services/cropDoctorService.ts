@@ -361,7 +361,7 @@ export async function askCropDoctor(params: {
   formData.append('mode', mode);
   formData.append('location_context', JSON.stringify(location));
   if (history.length > 0) {
-    formData.append('history', JSON.stringify(history.slice(-8)));
+    formData.append('history', JSON.stringify(history.slice(-10)));
   }
 
   mediaBlobs.slice(0, 3).forEach((blob, idx) => {

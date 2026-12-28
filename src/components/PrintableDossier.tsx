@@ -86,7 +86,7 @@ export default function PrintableDossier({
           <div className="text-right text-[11px] text-[#475569]">
             <p className="font-bold text-[#0F2A4A]">Generated: {generatedAt}</p>
             <p>Kisan Helpline: 1800-180-1551</p>
-            <p>KVK Portal: kvk.icar.gov.in</p>
+            <p>KVK Portal: icar.org.in</p>
           </div>
         </div>
 
@@ -159,7 +159,7 @@ export default function PrintableDossier({
         <div className="mt-4 flex items-center justify-between border-t border-[#CBD5E1] pt-3 text-[10px] text-[#475569]">
           <div>
             <p className="font-bold text-[#0F2A4A]">KVK &amp; Farmer Support</p>
-            <p>Toll-Free Kisan Call Centre: 1800-180-1551 • PMFBY Krishi Rakshak: 14447 • Official KVK: https://kvk.icar.gov.in/</p>
+            <p>Toll-Free Kisan Call Centre: 1800-180-1551 • PMFBY Krishi Rakshak: 14447 • Official ICAR: https://icar.org.in/</p>
           </div>
           <p className="text-right">
             Engineered by Hariom Gupta • B.Tech AIML, LNCTE Bhopal

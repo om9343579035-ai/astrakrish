@@ -27,7 +27,7 @@ import { useLanguage } from '../context/LanguageContext';
 import { Link } from 'react-router-dom';
 import { fetch8DayWaterBalance, type IrrigationSummary } from '../services/weatherService';
 import CarbonCreditEstimator from '../components/CarbonCreditEstimator';
-import { KVK_DIRECTORY, KVK_STATES, buildKvkMapsUrl } from '../data/kvkDirectory';
+import { KVK_DIRECTORY, KVK_STATES, buildKvkMapsUrl, buildTrueNearestKvkUrl } from '../data/kvkDirectory';
 
 type SchemeTab = 'pmfby' | 'portals' | 'calculator' | 'msp' | 'carbon';
 
@@ -115,8 +115,8 @@ const PORTALS = [
   {
     name: 'ICAR KVK Locator',
     hindi: 'कृषि विज्ञान केंद्र (KVK)',
-    url: 'https://kvk.icar.gov.in/',
-    action: 'Find Nearest KVK',
+    url: 'https://icar.org.in/',
+    action: 'Open Official ICAR Portal',
     steps: [
       'Select your State and District to get scientist contact details.',
       'Visit for free disease diagnosis, improved seeds, and training demos.',
@@ -804,6 +804,15 @@ export default function Schemes() {
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
+                <a
+                  href={buildTrueNearestKvkUrl(location.lat, location.lon)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#15803D] px-3 py-2 text-xs font-extrabold text-white shadow-sm hover:bg-[#166534] dark:bg-[#22C55E] dark:text-[#0B1120]"
+                >
+                  <MapPin className="h-3.5 w-3.5" />
+                  <span>Navigate to True Nearest KVK (Live GPS)</span>
+                </a>
                 <select
                   aria-label="Filter KVK by state"
                   value={kvkStateFilter}
@@ -817,12 +826,12 @@ export default function Schemes() {
                   ))}
                 </select>
                 <a
-                  href="https://kvk.icar.gov.in/"
+                  href="https://icar.org.in/"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1.5 rounded-xl border border-[#0F2A4A]/25 bg-[#F8FAFC] px-3 py-2 text-xs font-bold text-[#0F2A4A] hover:bg-[#0F2A4A] hover:text-white dark:border-[#38BDF8]/30 dark:bg-[#0B1120] dark:text-[#38BDF8]"
                 >
-                  <span>Official Portal</span>
+                  <span>Official ICAR Portal</span>
                   <ExternalLink className="h-3.5 w-3.5" />
                 </a>
               </div>

@@ -81,7 +81,7 @@ import {
   computeNetIrrigation,
   computeUsdaScsEffectiveRain,
 } from '../utils/agronomicPhysics';
-import { normalizeSpeechRanges } from '../utils/speechText';
+import { prepareTextForSpeech } from '../utils/speechText';
 import SatelliteMap from '../components/SatelliteMap';
 import type {
   ActiveMapLocation,
@@ -936,7 +936,7 @@ export default function Dashboard() {
       ]);
       ring.push(ring[0]);
       geometry = { type: 'Polygon', coordinates: [ring] };
-    } else if (selectedField) {
+    } else if (selectedField && activeLocation.isPilotField) {
       const ring: [number, number][] = selectedField.polygon.map(([lat, lon]) => [
         Number(lon.toFixed(6)),
         Number(lat.toFixed(6)),
@@ -1012,7 +1012,7 @@ export default function Dashboard() {
     const anchor = document.createElement('a');
     anchor.href = url;
     const safeName = activeLocation.label.replace(/[^a-z0-9]+/gi, '_').toLowerCase();
-    anchor.download = `astrakrish_${safeName || 'india'}.geojson`;
+    anchor.download = `astrakrish_${safeName || 'india'}_aoi.geojson`;
     anchor.click();
     URL.revokeObjectURL(url);
   };
@@ -1091,12 +1091,13 @@ export default function Dashboard() {
       ? `${t('rain48hTitle')}: ${waterData.next48hRainProb}%. ${(waterData.next48hRainProb ?? 0) >= 50 ? t('rain48hHigh') : t('rain48hLow')}`
       : '';
     const rawAdvisoryText = `${activeLocation.label}. ${farmerIrrigationAdvice.heading}. ${farmerIrrigationAdvice.sub} ${tempPart} ${rainPart} ${t('soilMoistureTitle')}: ${telemetry.smi}%, ${farmerMoistureLabel.title}.`;
-    const advisoryText = normalizeSpeechRanges(rawAdvisoryText, language);
+    const advisoryText = prepareTextForSpeech(rawAdvisoryText, language, 'farmer');
 
     setAudioState('loading');
     try {
       const url = await fetchTtsAudioUrl(advisoryText, meta.backendName);
       const audio = new Audio(url);
+      audio.playbackRate = 0.92;
       audioRef.current = audio;
       audio.onended = () => {
         URL.revokeObjectURL(url);
@@ -1133,6 +1134,7 @@ export default function Dashboard() {
         }
         const utter = new SpeechSynthesisUtterance(chunks[idx++]);
         utter.lang = meta.speechLocale;
+        utter.rate = 0.92;
         utter.onend = speakNext;
         utter.onerror = () => setAudioState('idle');
         window.speechSynthesis.speak(utter);

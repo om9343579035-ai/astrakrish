@@ -436,7 +436,20 @@ export default function Analytics() {
       </div>
 
       {/* Phase 2: Live FAO-56 Physics Panel + Interactive Spectral/Radar Workbench + Multi-Frequency Fleet */}
-      <AgronomicPhysicsPanel waterData={aoiWeather} locationLabel={selectedField.name} />
+      <AgronomicPhysicsPanel
+        key={`${selectedField.id}-${selectedField.crop}`}
+        waterData={aoiWeather}
+        locationLabel={selectedField.name}
+        initialPresetId={
+          selectedField.crop.toLowerCase().includes('gram')
+            ? 'gram'
+            : selectedField.crop.toLowerCase().includes('paddy') || selectedField.crop.toLowerCase().includes('rice')
+              ? 'paddy'
+              : selectedField.crop.toLowerCase().includes('soy') || selectedField.crop.toLowerCase().includes('maize')
+                ? 'soybean'
+                : 'wheat'
+        }
+      />
       <SpectralRadarWorkbench />
       <MultiFrequencyFleetCard />
       <ParaliBurnAuditor />

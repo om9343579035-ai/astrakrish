@@ -12,13 +12,15 @@ import {
 interface AgronomicPhysicsPanelProps {
   waterData: IrrigationSummary | null;
   locationLabel: string;
+  initialPresetId?: string;
 }
 
 export default function AgronomicPhysicsPanel({
   waterData,
   locationLabel,
+  initialPresetId = 'wheat',
 }: AgronomicPhysicsPanelProps) {
-  const [presetId, setPresetId] = useState<string>('wheat');
+  const [presetId, setPresetId] = useState<string>(initialPresetId);
   const activePreset =
     CROP_TBASE_PRESETS.find((p) => p.id === presetId) ?? CROP_TBASE_PRESETS[0];
 

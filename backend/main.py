@@ -458,7 +458,7 @@ async def calculate_water_balance(payload: WaterBalanceRequest) -> WaterBalanceR
 
 
 def _parse_history(raw_history: Any) -> List[dict[str, str]]:
-    """Safely parse and keep the last 8 valid conversation turns."""
+    """Safely parse and keep the latest 10 valid conversation turns (sliding window)."""
     parsed: Any = raw_history
     if isinstance(raw_history, str):
         stripped = raw_history.strip()
@@ -485,7 +485,7 @@ def _parse_history(raw_history: Any) -> List[dict[str, str]]:
                 "text": text[:4000],
             }
         )
-    return clean_turns[-8:]
+    return clean_turns[-10:]
 
 
 @app.post("/api/crop-doctor", response_model=CropDoctorResponse)
@@ -688,6 +688,15 @@ async def crop_doctor(request: Request) -> CropDoctorResponse:
             used_model = candidate_model
             ACTIVE_MODEL = candidate_model
             break
+        # Brief backoff retry once on transient 429/503 before failing over to next Flash model
+        if errors and any(tok in errors[-1].upper() for tok in ("429", "503", "RESOURCE_EXHAUSTED", "UNAVAILABLE", "OVERLOADED")):
+            await asyncio.sleep(1.2)
+            retry_res = await asyncio.to_thread(_try_model_sync, candidate_model)
+            if retry_res:
+                reply_text = retry_res
+                used_model = candidate_model
+                ACTIVE_MODEL = candidate_model
+                break
 
     # Safety fallback: if hardcoded models returned 404, dynamically discover via client.models.list()
     if not reply_text and saw_not_found:

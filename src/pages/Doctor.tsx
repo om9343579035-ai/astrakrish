@@ -50,7 +50,7 @@ import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { LANGUAGE_LIST, type LanguageCode } from '../i18n/types';
 import { chatsApi } from '../services/api';
-import { normalizeSpeechRanges } from '../utils/speechText';
+import { prepareTextForSpeech } from '../utils/speechText';
 import {
   LANGUAGE_OPTIONS,
   askCropDoctor,
@@ -628,6 +628,7 @@ export default function Doctor() {
   const [listening, setListening] = useState(false);
   // Default Auto Voice OFF in Scientist Mode (keep ON in Farmer Mode)
   const [voiceReplyOn, setVoiceReplyOn] = useState(() => mode !== 'scientist');
+  const [speechRate, setSpeechRate] = useState<number>(0.92);
   const [loadingTtsMessageId, setLoadingTtsMessageId] = useState<string | null>(null);
   const [speakingMessageId, setSpeakingMessageId] = useState<string | null>(null);
   const [copiedMessageId, setCopiedMessageId] = useState<string | null>(null);
@@ -836,7 +837,8 @@ export default function Doctor() {
         setSpeakingMessageId(null);
         return;
       }
-      const chunks = splitIntoSpeechChunks(normalizeSpeechRanges(text, language), 140);
+      const prepared = prepareTextForSpeech(text, langCode, mode);
+      const chunks = splitIntoSpeechChunks(prepared, 140);
       if (chunks.length === 0) {
         setLoadingTtsMessageId(null);
         setSpeakingMessageId(null);
@@ -863,7 +865,7 @@ export default function Doctor() {
         const utter = new SpeechSynthesisUtterance(chunks[index]);
         utter.lang = selectedLangOption.locale;
         if (matchingVoice) utter.voice = matchingVoice;
-        utter.rate = 0.96;
+        utter.rate = speechRate;
         utter.onend = () => speakChunk(index + 1);
         utter.onerror = () => {
           if (speechTokenRef.current === token) {
@@ -875,7 +877,7 @@ export default function Doctor() {
 
       speakChunk(0);
     },
-    [selectedLangOption.locale, language]
+    [selectedLangOption.locale, langCode, mode, speechRate]
   );
 
   const speakMessage = useCallback(
@@ -888,12 +890,13 @@ export default function Doctor() {
 
       stopSpeaking();
       const token = speechTokenRef.current;
-      const cacheKey = `${msgId}:${language}`;
+      const cacheKey = `${msgId}:${language}:${mode}`;
       const cachedUrl = audioCacheRef.current.get(cacheKey);
 
       const playAudioUrl = (url: string) => {
         if (speechTokenRef.current !== token) return;
         const audio = new Audio(url);
+        audio.playbackRate = speechRate;
         audioRef.current = audio;
         audio.onended = () => {
           if (speechTokenRef.current === token) {
@@ -924,7 +927,7 @@ export default function Doctor() {
 
       setLoadingTtsMessageId(msgId);
       try {
-        const cleanSpeechText = normalizeSpeechRanges(stripMarkdownForSpeech(text), language);
+        const cleanSpeechText = prepareTextForSpeech(stripMarkdownForSpeech(text), langCode, mode);
         const audioUrl = await fetchTtsAudioUrl(cleanSpeechText, language);
         if (speechTokenRef.current !== token) {
           URL.revokeObjectURL(audioUrl);
@@ -944,6 +947,9 @@ export default function Doctor() {
       loadingTtsMessageId,
       stopSpeaking,
       language,
+      langCode,
+      mode,
+      speechRate,
       playChunkedBrowserTts,
     ]
   );
@@ -1517,6 +1523,15 @@ export default function Doctor() {
                   <VolumeX className="h-3.5 w-3.5" />
                 )}
                 <span>{voiceReplyOn ? t('autoVoiceOn') : t('autoVoiceOff')}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setSpeechRate((r) => (r <= 0.86 ? 0.92 : r <= 0.95 ? 1.0 : 0.85))}
+                className="inline-flex items-center gap-1 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-2 text-[11px] font-bold text-[#0F2A4A] transition hover:bg-[#E2E8F0]/60 dark:border-[#1E293B] dark:bg-[#0B1120] dark:text-[#38BDF8]"
+                title="Toggle voice playback speed (0.85× / 0.92× / 1.0×)"
+              >
+                {speechRate.toFixed(2).replace(/\.00$/, '.0')}×
               </button>
 
               <button

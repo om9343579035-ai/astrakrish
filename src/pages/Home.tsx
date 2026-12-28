@@ -78,19 +78,39 @@ export default function Home() {
     const SpeechRec = win.SpeechRecognition || win.webkitSpeechRecognition;
 
     if (!SpeechRec) {
+      const unsupportedByLang: Record<string, string> = {
+        hi: 'इस ब्राउज़र में माइक वॉइस सपोर्ट उपलब्ध नहीं है — कृपया Google Chrome उपयोग करें या Crop Doctor में टाइप करें।',
+        hinglish: 'Is browser mein mic voice support nahi hai — Chrome use karein ya Crop Doctor mein type karein.',
+        bi: 'Voice not supported here / इस ब्राउज़र में माइक वॉइस सपोर्ट नहीं है — कृपया Chrome उपयोग करें।',
+        mr: 'या ब्राउझरमध्ये माइक व्हॉइस सपोर्ट नाही — कृपया Chrome वापरा किंवा पीक डॉक्टरमध्ये टाइप करा.',
+        pa: 'ਇਸ ਬ੍ਰਾਊਜ਼ਰ ਵਿੱਚ ਮਾਈਕ ਸਪੋਰਟ ਨਹੀਂ ਹੈ — ਕਿਰਪਾ ਕਰਕੇ Chrome ਵਰਤੋ ਜਾਂ ਫ਼ਸਲ ਡਾਕਟਰ ਵਿੱਚ ਟਾਈਪ ਕਰੋ।',
+        ta: 'இந்த உலாவியில் குரல் பதிவு ஆதரவு இல்லை — Chrome பயன்படுத்தவும் அல்லது பயிர் மருத்துவத்தில் தட்டச்சு செய்யவும்.',
+        te: 'ఈ బ్రౌజర్‌లో వాయిస్ సపోర్ట్ లేదు — Chrome వాడండి లేదా పంట డాక్టర్‌లో టైప్ చేయండి.',
+        bn: 'এই ব্রাউজারে মাইক ভয়েস সাপোর্ট নেই — অনুগ্রহ করে Chrome ব্যবহার করুন বা ফসল ডাক্তারে লিখুন।',
+        gu: 'આ બ્રાઉઝરમાં માઇક વૉઇસ સપોર્ટ નથી — કૃપા કરીને Chrome વાપરો અથવા પાક ડોક્ટરમાં લખો.',
+      };
       setVoiceNote(
-        language === 'hi'
-          ? 'इस ब्राउज़र में माइक वॉइस सपोर्ट उपलब्ध नहीं है — कृपया Chrome उपयोग करें या Crop Doctor में टाइप करें।'
-          : language === 'hinglish'
-            ? 'Is browser mein mic voice support nahi hai — Chrome use karein ya Crop Doctor mein type karein.'
-            : 'Voice recognition is not supported in this browser — please use Chrome or type your question in Crop Doctor.'
+        unsupportedByLang[language] ??
+          'Voice recognition is not supported in this browser — please use Chrome or type your question in Crop Doctor.'
       );
       return;
     }
 
     try {
       const rec = new SpeechRec();
-      rec.lang = meta.speechLocale || 'hi-IN';
+      const speechLocaleByLang: Record<string, string> = {
+        hi: 'hi-IN',
+        hinglish: 'hi-IN',
+        bi: 'hi-IN',
+        mr: 'mr-IN',
+        pa: 'pa-IN',
+        ta: 'ta-IN',
+        te: 'te-IN',
+        bn: 'bn-IN',
+        gu: 'gu-IN',
+        en: 'en-IN',
+      };
+      rec.lang = speechLocaleByLang[language] ?? meta.speechLocale ?? 'hi-IN';
       rec.interimResults = false;
       rec.maxAlternatives = 1;
       recognitionRef.current = rec;
@@ -103,16 +123,42 @@ export default function Home() {
           setMode('farmer');
           navigate(`/doctor?q=${encodeURIComponent(transcript)}`);
         } else {
-          setVoiceNote('No speech detected. Please tap the mic and speak again.');
+          setVoiceNote(
+            language === 'hi'
+              ? 'आवाज़ साफ़ सुनाई नहीं दी। कृपया फिर से बोलें।'
+              : language === 'hinglish'
+                ? 'Aawaz saaf nahi mili. Kripya mic daba kar dobara bolein.'
+                : 'No speech detected. Please tap the mic and speak again.'
+          );
         }
       };
       rec.onerror = (event) => {
         setVoiceListening(false);
-        setVoiceNote(
-          event.error === 'not-allowed'
-            ? 'Microphone permission denied. Please allow mic access in browser settings.'
-            : 'Could not capture voice clearly. Please try again or type in Crop Doctor.'
-        );
+        if (event.error === 'not-allowed') {
+          const deniedByLang: Record<string, string> = {
+            hi: 'माइक बंद है — ऊपर एड्रेस बार के लॉक/माइक आइकन पर क्लिक करके Microphone Allow करें और फिर कोशिश करें।',
+            hinglish: 'Mic blocked hai — upar browser address bar ke lock/mic icon par click karke Microphone Allow karein aur dobara try karein.',
+            bi: 'Mic blocked / माइक बंद है — Address bar ke lock/mic icon par click karke Microphone Allow karein.',
+            mr: 'माइक ब्लॉक आहे — वरच्या अ‍ॅड्रेस बारमधील लॉक/माइक आयकॉनवर क्लिक करून Microphone Allow करा.',
+            pa: 'ਮਾਈਕ ਬਲਾਕ ਹੈ — ਉੱਪਰ ਐਡਰੈੱਸ ਬਾਰ ਵਿੱਚ ਲਾਕ/ਮਾਈਕ ਆਈਕਨ ਤੇ ਕਲਿੱਕ ਕਰਕੇ Microphone Allow ਕਰੋ।',
+            ta: 'மைக் அனுமதி மறுக்கப்பட்டுள்ளது — முகவரிப் பட்டியில் உள்ள பூட்டு/மைக் ஐகானில் Microphone Allow செய்யவும்.',
+            te: 'మైక్ బ్లాక్ చేయబడింది — అడ్రస్ బార్‌లోని లాక్/మైక్ ఐకాన్ క్లిక్ చేసి Microphone Allow చేయండి.',
+            bn: 'মাইক ব্লক করা আছে — উপরের অ্যাড্রেস বারের লক/মাইক আইকনে ক্লিক করে Microphone Allow করুন।',
+            gu: 'માઇક બ્લોક છે — ઉપર એડ્રેસ બારના લોક/માઇક આઇકોન પર ક્લિક કરીને Microphone Allow કરો.',
+          };
+          setVoiceNote(
+            deniedByLang[language] ??
+              'Microphone blocked — click the lock/mic icon in your browser address bar, allow Microphone, and try again.'
+          );
+        } else {
+          setVoiceNote(
+            language === 'hi'
+              ? 'आवाज़ साफ़ रिकॉर्ड नहीं हुई। कृपया दोबारा बोलें या Crop Doctor में लिखें।'
+              : language === 'hinglish'
+                ? 'Aawaz saaf record nahi hui. Dobara bolein ya Crop Doctor mein type karein.'
+                : 'Could not capture voice clearly. Please try again or type in Crop Doctor.'
+          );
+        }
       };
       rec.onend = () => {
         setVoiceListening(false);
@@ -276,16 +322,30 @@ export default function Home() {
                   {voiceListening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
                   <span>
                     {voiceListening
-                      ? language === 'hi'
-                        ? 'सुन रहे हैं... अब बोलें (रोकने के लिए दबाएँ)'
-                        : language === 'hinglish'
-                          ? 'Sun rahe hain... boliye (rokne ke liye dabayein)'
-                          : 'Listening… speak now (tap to stop)'
-                      : language === 'hi'
-                        ? 'कृषि वाणी (बोलकर पूछें)'
-                        : language === 'hinglish'
-                          ? 'Krishi Vaani (Bolkar Poochein)'
-                          : 'Krishi Vaani (Ask by Voice)'}
+                      ? ({
+                          en: 'Listening… speak now (tap to stop)',
+                          hi: 'सुन रहे हैं... अब बोलें (रोकने के लिए दबाएँ)',
+                          hinglish: 'Sun rahe hain... boliye (rokne ke liye dabayein)',
+                          bi: 'Listening / सुन रहे हैं... बोलें (tap to stop)',
+                          mr: 'ऐकत आहोत... आता बोला (थांबण्यासाठी दाबा)',
+                          pa: 'ਸੁਣ ਰਹੇ ਹਾਂ... ਹੁਣ ਬੋਲੋ (ਰੋਕਣ ਲਈ ਦਬਾਓ)',
+                          ta: 'கேட்கிறோம்... இப்போது பேசுங்கள் (நிறுத்த அழுத்தவும்)',
+                          te: 'వింటున్నాము... ఇప్పుడు మాట్లాడండి (ఆపడానికి నొక్కండి)',
+                          bn: 'শুনছি... এখন বলুন (থামাতে চাপুন)',
+                          gu: 'સાંભળી રહ્યા છીએ... હવે બોલો (રોકવા દબાવો)',
+                        }[language] ?? 'Listening… speak now (tap to stop)')
+                      : ({
+                          en: 'Krishi Vaani (Ask by Voice)',
+                          hi: 'कृषि वाणी (बोलकर पूछें)',
+                          hinglish: 'Krishi Vaani (Bolkar Poochein)',
+                          bi: 'Krishi Vaani / कृषि वाणी (बोलकर पूछें)',
+                          mr: 'कृषी वाणी (बोलून विचारा)',
+                          pa: 'ਕ੍ਰਿਸ਼ੀ ਵਾਣੀ (ਬੋਲ ਕੇ ਪੁੱਛੋ)',
+                          ta: 'கிருஷி வாணி (பேசி கேளுங்கள்)',
+                          te: 'కృషి వాణి (మాట్లాడి అడగండి)',
+                          bn: 'কৃষি বাণী (বলে জিজ্ঞাসা করুন)',
+                          gu: 'કૃષિ વાણી (બોલીને પૂછો)',
+                        }[language] ?? 'Krishi Vaani (Ask by Voice)')}
                   </span>
                 </button>
                 {voiceNote && (

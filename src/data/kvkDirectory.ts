@@ -5,8 +5,6 @@ export interface KvkEntry {
   name: string;
   address: string;
   helpline: string;
-  lat: number;
-  lon: number;
   specialty: string;
 }
 
@@ -34,8 +32,6 @@ export const KVK_DIRECTORY: KvkEntry[] = [
     name: 'KVK Bhopal (CIAE Campus)',
     address: 'Nabi Bagh, Berasia Road, Bhopal, MP 462038',
     helpline: '1800-180-1551',
-    lat: 23.3106,
-    lon: 77.4055,
     specialty: 'Farm mechanization, soybean-wheat & horticulture',
   },
   {
@@ -45,8 +41,6 @@ export const KVK_DIRECTORY: KvkEntry[] = [
     name: 'KVK Sehore (RAK College of Agriculture)',
     address: 'Sevenia, Indore Road, Sehore, MP 466001',
     helpline: '1800-180-1551',
-    lat: 23.2041,
-    lon: 77.0819,
     specialty: 'Sharbati wheat, soybean, gram & IPM',
   },
   {
@@ -56,8 +50,6 @@ export const KVK_DIRECTORY: KvkEntry[] = [
     name: 'KVK Powarkheda (Narmadapuram)',
     address: 'Powarkheda, Narmadapuram (Hoshangabad), MP 461110',
     helpline: '1800-180-1551',
-    lat: 22.7014,
-    lon: 77.7436,
     specialty: 'Tawa command irrigation, wheat, paddy & pulses',
   },
   // Chhattisgarh
@@ -68,8 +60,6 @@ export const KVK_DIRECTORY: KvkEntry[] = [
     name: 'KVK Raipur (IGKV)',
     address: 'Krishak Nagar, Labhandi, Raipur, CG 492012',
     helpline: '1800-180-1551',
-    lat: 21.2367,
-    lon: 81.7037,
     specialty: 'Paddy seed systems, SRI & vegetable clusters',
   },
   {
@@ -79,8 +69,6 @@ export const KVK_DIRECTORY: KvkEntry[] = [
     name: 'KVK Bilaspur (IGKV)',
     address: 'Sarkanda, Bilaspur, CG 495001',
     helpline: '1800-180-1551',
-    lat: 22.0942,
-    lon: 82.1645,
     specialty: 'Rice-wheat/pulses, soil testing & mushroom',
   },
   // Bihar
@@ -91,8 +79,6 @@ export const KVK_DIRECTORY: KvkEntry[] = [
     name: 'KVK Patna (Barh / Sabour)',
     address: 'Agwanpur, Barh, Patna, Bihar 803213',
     helpline: '1800-180-1551',
-    lat: 25.4754,
-    lon: 85.7109,
     specialty: 'Rice-wheat-maize & rabi vegetable crops',
   },
   {
@@ -102,8 +88,6 @@ export const KVK_DIRECTORY: KvkEntry[] = [
     name: 'KVK Sitamarhi',
     address: 'Balha Madhusudan, Pupri Road, Sitamarhi, Bihar 843320',
     helpline: '1800-180-1551',
-    lat: 26.5887,
-    lon: 85.4979,
     specialty: 'Flood-resilient paddy, litchi & sugarcane',
   },
   // Uttar Pradesh
@@ -114,8 +98,6 @@ export const KVK_DIRECTORY: KvkEntry[] = [
     name: 'KVK Lucknow (IISR Campus)',
     address: 'Rae Bareli Road, Dilkusha, Lucknow, UP 226002',
     helpline: '1800-180-1551',
-    lat: 26.7824,
-    lon: 80.9857,
     specialty: 'Sugarcane, mango orchards & rabi pulses',
   },
   {
@@ -125,8 +107,6 @@ export const KVK_DIRECTORY: KvkEntry[] = [
     name: 'KVK Varanasi (IIVR)',
     address: 'Kallipur, Mirzamurad, Varanasi, UP 221307',
     helpline: '1800-180-1551',
-    lat: 25.2588,
-    lon: 82.8669,
     specialty: 'Vegetables, protected cultivation & IPM',
   },
   // Punjab
@@ -137,8 +117,6 @@ export const KVK_DIRECTORY: KvkEntry[] = [
     name: 'KVK Ludhiana (Samrala / PAU)',
     address: 'PAU Campus / Samrala, Ludhiana, Punjab 141114',
     helpline: '1800-180-1551',
-    lat: 30.8388,
-    lon: 76.1912,
     specialty: 'Happy Seeder residue management, wheat-rice & dairy',
   },
   {
@@ -148,8 +126,6 @@ export const KVK_DIRECTORY: KvkEntry[] = [
     name: 'KVK Amritsar (Nag Kalan)',
     address: 'Nag Kalan, Majitha Road, Amritsar, Punjab 143601',
     helpline: '1800-180-1551',
-    lat: 31.7376,
-    lon: 74.9189,
     specialty: 'Basmati rice, zero-till wheat & parali alternatives',
   },
   // Haryana
@@ -160,8 +136,6 @@ export const KVK_DIRECTORY: KvkEntry[] = [
     name: 'KVK Karnal (ICAR-NDRI)',
     address: 'Sector 12 / NDRI Campus, Karnal, Haryana 132001',
     helpline: '1800-180-1551',
-    lat: 29.6994,
-    lon: 76.9822,
     specialty: 'Direct-seeded rice, wheat rust monitoring & dairy',
   },
   {
@@ -171,8 +145,6 @@ export const KVK_DIRECTORY: KvkEntry[] = [
     name: 'KVK Hisar (CCSHAU)',
     address: 'Sadulpur / CCSHAU Campus, Hisar, Haryana 125004',
     helpline: '1800-180-1551',
-    lat: 29.1526,
-    lon: 75.7061,
     specialty: 'Cotton, mustard, bajra & arid water conservation',
   },
   // Maharashtra
@@ -183,8 +155,6 @@ export const KVK_DIRECTORY: KvkEntry[] = [
     name: 'KVK Nashik (YCMOU / Malegaon)',
     address: 'Dnyangangotri, Govardhan, Nashik, MH 422222',
     helpline: '1800-180-1551',
-    lat: 20.0229,
-    lon: 73.7024,
     specialty: 'Onion, grapes, pomegranate & drip fertigation',
   },
   {
@@ -194,8 +164,6 @@ export const KVK_DIRECTORY: KvkEntry[] = [
     name: 'KVK Nagpur (CICR)',
     address: 'Shankar Nagar / Panjri, Wardha Road, Nagpur, MH 440010',
     helpline: '1800-180-1551',
-    lat: 21.0369,
-    lon: 79.0558,
     specialty: 'Cotton IPM, Nagpur orange & soybean',
   },
   // Rajasthan
@@ -206,8 +174,6 @@ export const KVK_DIRECTORY: KvkEntry[] = [
     name: 'KVK Jaipur (Chomu)',
     address: 'Chomu, Jaipur District, Rajasthan 303702',
     helpline: '1800-180-1551',
-    lat: 27.1636,
-    lon: 75.7204,
     specialty: 'Mustard, pearl millet (bajra) & sprinkler irrigation',
   },
   {
@@ -217,8 +183,6 @@ export const KVK_DIRECTORY: KvkEntry[] = [
     name: 'KVK Kota (Borkhera)',
     address: 'Borkhera, Baran Road, Kota, Rajasthan 324001',
     helpline: '1800-180-1551',
-    lat: 25.1904,
-    lon: 75.8768,
     specialty: 'Soybean, garlic, coriander & wheat command area',
   },
   // Gujarat
@@ -229,8 +193,6 @@ export const KVK_DIRECTORY: KvkEntry[] = [
     name: 'KVK Anand (Arnej / AAU)',
     address: 'AAU Campus, Anand, Gujarat 388110',
     helpline: '1800-180-1551',
-    lat: 22.5364,
-    lon: 72.9711,
     specialty: 'Dairy, banana, tobacco diversification & micro-irrigation',
   },
   {
@@ -240,8 +202,6 @@ export const KVK_DIRECTORY: KvkEntry[] = [
     name: 'KVK Rajkot (Targhadia)',
     address: 'Targhadia, Rajkot, Gujarat 360003',
     helpline: '1800-180-1551',
-    lat: 22.3468,
-    lon: 70.8588,
     specialty: 'Groundnut, cotton & dryland soil moisture',
   },
   // Tamil Nadu
@@ -252,8 +212,6 @@ export const KVK_DIRECTORY: KvkEntry[] = [
     name: 'KVK Coimbatore (Pongalur / TNAU)',
     address: 'Pongalur, Coimbatore / Tiruppur, TN 641667',
     helpline: '1800-180-1551',
-    lat: 10.9765,
-    lon: 77.3672,
     specialty: 'Coconut, turmeric, cotton & precision drip systems',
   },
   {
@@ -263,8 +221,6 @@ export const KVK_DIRECTORY: KvkEntry[] = [
     name: 'KVK Thanjavur (Needamangalam)',
     address: 'Needamangalam, Thanjavur Delta, TN 614404',
     helpline: '1800-180-1551',
-    lat: 10.7745,
-    lon: 79.4198,
     specialty: 'Delta paddy, black gram & water-saving SRI',
   },
   // West Bengal
@@ -275,8 +231,6 @@ export const KVK_DIRECTORY: KvkEntry[] = [
     name: 'KVK Nadia (Gayeshpur / BCKV)',
     address: 'Gayeshpur, Kalyani, Nadia, WB 741234',
     helpline: '1800-180-1551',
-    lat: 22.9639,
-    lon: 88.4946,
     specialty: 'Potato late blight advisory, paddy & jute',
   },
   {
@@ -286,20 +240,28 @@ export const KVK_DIRECTORY: KvkEntry[] = [
     name: 'KVK Purba Bardhaman (Budbud)',
     address: 'Budbud, Purba Bardhaman, WB 713403',
     helpline: '1800-180-1551',
-    lat: 23.4046,
-    lon: 87.5421,
     specialty: 'Aman/Boro paddy, mustard & vegetable IPM',
   },
 ];
 
+/**
+ * Name-based official Google Maps direction query (never inaccurate hardcoded coordinates).
+ */
 export function buildKvkMapsUrl(
   kvk: KvkEntry,
   originLat?: number,
   originLon?: number
 ): string {
-  const dest = `${kvk.lat},${kvk.lon}`;
+  const destinationQuery = `${kvk.name}, ${kvk.district}, ${kvk.state}, India`;
   if (typeof originLat === 'number' && typeof originLon === 'number') {
-    return `https://www.google.com/maps/dir/?api=1&origin=${originLat.toFixed(4)},${originLon.toFixed(4)}&destination=${encodeURIComponent(dest)}`;
+    return `https://www.google.com/maps/dir/?api=1&origin=${originLat.toFixed(4)},${originLon.toFixed(4)}&destination=${encodeURIComponent(destinationQuery)}`;
   }
-  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${kvk.name}, ${kvk.district}, ${kvk.state}`)}`;
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(destinationQuery)}`;
+}
+
+/**
+ * Live GPS search URL opening the true nearest Krishi Vigyan Kendra around user coordinates.
+ */
+export function buildTrueNearestKvkUrl(lat: number, lon: number): string {
+  return `https://www.google.com/maps/search/Krishi+Vigyan+Kendra/@${lat.toFixed(4)},${lon.toFixed(4)},10z`;
 }
