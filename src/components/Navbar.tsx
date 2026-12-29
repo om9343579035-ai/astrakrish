@@ -102,15 +102,15 @@ export default function Navbar() {
           </div>
         </NavLink>
 
-        {/* Strictly Mode-Aware 5 Links (single horizontal row on desktop) */}
-        <nav className="flex flex-wrap items-center gap-0.5 lg:flex-nowrap lg:gap-1">
+        {/* Strictly Mode-Aware 5 Links (single horizontal row on desktop, compact spacing for TA/TE at 1366px) */}
+        <nav className="flex flex-wrap items-center gap-0.5 lg:flex-nowrap lg:gap-0.5">
           {navItems.map(({ to, label, icon: Icon, end }) => (
             <NavLink
               key={to}
               to={to}
               end={end}
               className={({ isActive }) =>
-                `flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2 py-1.5 text-[11px] font-semibold transition xl:gap-1.5 xl:px-2.5 xl:text-xs ${
+                `flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-1.5 py-1.5 text-[10.5px] font-semibold transition xl:gap-1 xl:px-2 xl:text-[11.5px] ${
                   isActive
                     ? mode === 'scientist'
                       ? 'bg-[#0F2A4A]/10 text-[#0F2A4A] ring-1 ring-[#0F2A4A]/20 dark:bg-[#38BDF8]/15 dark:text-[#38BDF8] dark:ring-[#38BDF8]/30'

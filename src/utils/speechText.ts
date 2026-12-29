@@ -148,3 +148,94 @@ export function prepareTextForSpeech(
 
   return out.replace(/\s{2,}/g, ' ').trim();
 }
+
+/**
+ * Splits cleaned text into <= maxLen character chunks on natural sentence boundaries
+ * (period, Devanagari danda, exclamation, question mark, newline) so Chrome's
+ * window.speechSynthesis never truncates or silently drops utterances.
+ */
+export function splitSpeechChunks(text: string, maxLen = 140): string[] {
+  const cleaned = text.replace(/\r\n/g, '\n').trim();
+  if (!cleaned) return [];
+  const rawParts = cleaned
+    .split(/(?<=[।.!?])\s+|\n+/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+
+  const chunks: string[] = [];
+  for (const part of rawParts) {
+    if (part.length <= maxLen) {
+      chunks.push(part);
+      continue;
+    }
+    const words = part.split(/\s+/);
+    let current = '';
+    for (const word of words) {
+      const next = current ? `${current} ${word}` : word;
+      if (next.length > maxLen && current) {
+        chunks.push(current);
+        current = word;
+      } else {
+        current = next;
+      }
+    }
+    if (current) chunks.push(current);
+  }
+  return chunks;
+}
+
+/**
+ * Reliable chunked browser speechSynthesis playback queue with cancel() + 60ms delay
+ * to prevent Chrome from cutting off utterances after the first word.
+ */
+export function speakChunksWithQueue(options: {
+  text: string;
+  locale: string;
+  rate?: number;
+  shouldContinue: () => boolean;
+  onStart?: () => void;
+  onDone?: () => void;
+}): number | null {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+    options.onDone?.();
+    return null;
+  }
+  const chunks = splitSpeechChunks(options.text, 140);
+  if (chunks.length === 0) {
+    options.onDone?.();
+    return null;
+  }
+
+  window.speechSynthesis.cancel();
+  const timerId = window.setTimeout(() => {
+    if (!options.shouldContinue()) return;
+    const voices = window.speechSynthesis.getVoices();
+    const langPrefix = options.locale.split('-')[0].toLowerCase();
+    const matchingVoice =
+      voices.find((v) => v.lang.toLowerCase() === options.locale.toLowerCase()) ||
+      voices.find((v) => v.lang.toLowerCase().startsWith(langPrefix)) ||
+      null;
+
+    options.onStart?.();
+    let idx = 0;
+    const playNext = () => {
+      if (!options.shouldContinue()) return;
+      if (idx >= chunks.length) {
+        options.onDone?.();
+        return;
+      }
+      const utter = new SpeechSynthesisUtterance(chunks[idx++]);
+      utter.lang = options.locale;
+      if (matchingVoice) utter.voice = matchingVoice;
+      utter.rate = options.rate ?? 0.92;
+      utter.onend = playNext;
+      utter.onerror = () => {
+        if (options.shouldContinue()) options.onDone?.();
+      };
+      window.speechSynthesis.speak(utter);
+    };
+    playNext();
+  }, 60);
+
+  return timerId;
+}

@@ -12,20 +12,18 @@ interface DiseaseRiskPanelProps {
 }
 
 function farmerBadgeLabel(level: RiskLevel, language: string): string {
-  if (language === 'hi') {
-    return level === 'High' ? 'उच्च जोखिम' : level === 'Moderate' ? 'सावधान' : 'सुरक्षित';
-  }
-  if (language === 'hinglish') {
-    return level === 'High' ? 'High Risk' : level === 'Moderate' ? 'Savdhan' : 'Surakshit';
-  }
-  if (language === 'bi') {
-    return level === 'High'
-      ? 'High Risk / उच्च जोखिम'
-      : level === 'Moderate'
-        ? 'Caution / सावधान'
-        : 'Safe / सुरक्षित';
-  }
-  return level === 'High' ? 'High Risk' : level === 'Moderate' ? 'Caution' : 'Safe';
+  const map: Record<string, Record<RiskLevel, string>> = {
+    hi: { High: 'उच्च जोखिम', Moderate: 'सावधान', Low: 'सुरक्षित' },
+    hinglish: { High: 'High Risk', Moderate: 'Savdhan', Low: 'Surakshit' },
+    bi: { High: 'High Risk / उच्च जोखिम', Moderate: 'Caution / सावधान', Low: 'Safe / सुरक्षित' },
+    mr: { High: 'उच्च धोका', Moderate: 'सावध', Low: 'सुरक्षित' },
+    pa: { High: 'ਉੱਚ ਖ਼ਤਰਾ', Moderate: 'ਸਾਵਧਾਨ', Low: 'ਸੁਰੱਖਿਅਤ' },
+    ta: { High: 'அதிக ஆபத்து', Moderate: 'எச்சரிக்கை', Low: 'பாதுகாப்பு' },
+    te: { High: 'అధిక ప్రమాదం', Moderate: 'జాగ్రత్త', Low: 'సురక్షితం' },
+    bn: { High: 'উচ্চ ঝুঁকি', Moderate: 'সতর্ক', Low: 'নিরাপদ' },
+    gu: { High: 'ઉચ્ચ જોખમ', Moderate: 'સાવધાન', Low: 'સુરક્ષિત' },
+  };
+  return map[language]?.[level] ?? (level === 'High' ? 'High Risk' : level === 'Moderate' ? 'Caution' : 'Safe');
 }
 
 function levelClasses(level: RiskLevel): { card: string; badge: string; bar: string } {
@@ -182,22 +180,33 @@ export default function DiseaseRiskPanel({
     );
   }
 
-  // Farmer Mode View
-  const farmerTitle =
-    language === 'hi'
-      ? '5-दिन बीमारी पूर्वानुमान (अग्रिम चेतावनी)'
-      : language === 'hinglish'
-        ? '5-Din Bimari Purvanuman (Early Warning)'
-        : language === 'bi'
-          ? '5-Day Disease Early Warning / 5-दिन बीमारी पूर्वानुमान'
-          : '5-Day Crop Disease & Heat Early Warning';
-
+  // Farmer Mode View (all 10 languages)
+  const titleByLang: Record<string, string> = {
+    hi: '5-दिन बीमारी पूर्वानुमान (अग्रिम चेतावनी)',
+    hinglish: '5-Din Bimari Purvanuman (Early Warning)',
+    bi: '5-Day Disease Early Warning / 5-दिन बीमारी पूर्वानुमान',
+    mr: '5-दिवसांचा पीक रोग पूर्वअंदाज',
+    pa: '5-ਦਿਨਾਂ ਦੀ ਬਿਮਾਰੀ ਚੇਤਾਵਨੀ',
+    ta: '5-நாள் பயிர் நோய் முன்னெச்சரிக்கை',
+    te: '5-రోజుల పంట తెగులు ముందస్తు హెచ్చరిక',
+    bn: '৫ দিনের ফসলের রোগ পূর্বাভাস',
+    gu: '5-દિવસ પાક રોગ પૂર્વસૂચના',
+  };
+  const subtitleByLang: Record<string, string> = {
+    hi: 'लाइव तापमान, नमी और ओस के आधार पर रोग आने से पहले सुरक्षा सलाह।',
+    hinglish: 'Live taapmaan, nami aur os se bimari aane se pehle bachav ki salah.',
+    bi: 'Preventive early warning / रोग आने से पहले लाइव मौसम आधारित सुरक्षा सलाह।',
+    mr: 'लाइव्ह तापमान, आर्द्रता आणि दवावरून रोग येण्यापूर्वीच सावधगिरी.',
+    pa: 'ਲਾਈਵ ਤਾਪਮਾਨ, ਨਮੀ ਅਤੇ ਤ੍ਰੇਲ ਮੁਤਾਬਕ ਬਿਮਾਰੀ ਆਉਣ ਤੋਂ ਪਹਿਲਾਂ ਬਚਾਅ ਸਲਾਹ।',
+    ta: 'நேரடி வெப்பநிலை, ஈரப்பதம் & பனி அடிப்படையில் முன் எச்சரிக்கை.',
+    te: 'లైవ్ ఉష్ణోగ్రత, తేమ & మంచు ఆధారంగా ముందస్తు రక్షణ సూచనలు.',
+    bn: 'লাইভ তাপমাত্রা, আর্দ্রতা ও শিশিরের ভিত্তিতে রোগের আগেই সতর্কতা।',
+    gu: 'લાઇવ તાપમાન, ભેજ અને ઝાકળ આધારે રોગ પહેલાં બચાવ સલાહ.',
+  };
+  const farmerTitle = titleByLang[language] ?? '5-Day Crop Disease & Heat Early Warning';
   const farmerSubtitle =
-    language === 'hi'
-      ? 'लाइव तापमान, नमी और ओस के आधार पर रोग आने से पहले सुरक्षा सलाह।'
-      : language === 'hinglish'
-        ? 'Live taapmaan, nami aur os se bimari aane se pehle bachav ki salah.'
-        : 'Preventive pre-outbreak alerts from live 5-day temperature, humidity, dew point & rain.';
+    subtitleByLang[language] ??
+    'Preventive pre-outbreak alerts from live 5-day temperature, humidity, dew point & rain.';
 
   return (
     <section className="rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-5 shadow-sm dark:border-[#1E293B] dark:bg-[#111827]">

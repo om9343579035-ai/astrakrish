@@ -81,7 +81,8 @@ import {
   computeNetIrrigation,
   computeUsdaScsEffectiveRain,
 } from '../utils/agronomicPhysics';
-import { prepareTextForSpeech } from '../utils/speechText';
+import { prepareTextForSpeech, speakChunksWithQueue } from '../utils/speechText';
+import { compute5DayDiseaseRadar } from '../utils/diseaseRisk';
 import SatelliteMap from '../components/SatelliteMap';
 import type {
   ActiveMapLocation,
@@ -327,6 +328,11 @@ export default function Dashboard() {
   // Custom Field Polygon Draw / Measure tool (shared by Scientist GIS & Farmer Khasra mapper)
   const [drawMode, setDrawMode] = useState<boolean>(false);
   const [drawPoints, setDrawPoints] = useState<[number, number][]>([]);
+  const [showGeoJsonModal, setShowGeoJsonModal] = useState<boolean>(false);
+  const [geoJsonCopied, setGeoJsonCopied] = useState<boolean>(false);
+  const speechTokenRef = useRef<number>(0);
+  const speechTimerRef = useRef<number | null>(null);
+  const lastDrawClickRef = useRef<{ lat: number; lon: number; ts: number } | null>(null);
 
   // Farmer Mode: B1 / Khasra Land Locator & Digital Khet Passbook state
   const [khasraInput, setKhasraInput] = useState<string>('');
@@ -350,6 +356,11 @@ export default function Dashboard() {
   );
 
   const stopAdvisoryAudio = useCallback(() => {
+    speechTokenRef.current += 1;
+    if (speechTimerRef.current !== null) {
+      window.clearTimeout(speechTimerRef.current);
+      speechTimerRef.current = null;
+    }
     if (audioRef.current) {
       audioRef.current.pause();
       audioRef.current.currentTime = 0;
@@ -494,6 +505,7 @@ export default function Dashboard() {
   const measuredAcres = measuredAcresNum.toFixed(2);
   const measuredBigha = (measuredHaNum * 4).toFixed(2); // 1 standard bigha ≈ 0.25 ha
   const measuredDismil = (measuredAcresNum * 100).toFixed(1); // 1 acre = 100 dismil
+  const measuredGuntha = (measuredAreaM2 / 101.17).toFixed(1); // 1 guntha = 101.17 m² (40 guntha = 1 acre)
   const activeDeficitMm = waterData?.netDeficitMm ?? 0;
   const polygonIrrigation = useMemo(
     () => computeIrrigationVolume(activeDeficitMm, measuredHaNum),
@@ -666,6 +678,8 @@ export default function Dashboard() {
         const lat = Number(latStr);
         const lon = Number(lonStr);
         if (!Number.isNaN(lat) && !Number.isNaN(lon)) {
+          setDrawPoints([]);
+          setDrawMode(false);
           setSelectedField(null);
           setActiveLocation({
             label: q || 'Selected Location',
@@ -688,6 +702,8 @@ export default function Dashboard() {
         setSearching(false);
         if (matches.length > 0) {
           const top = matches[0];
+          setDrawPoints([]);
+          setDrawMode(false);
           setSelectedField(null);
           setActiveLocation({
             label: top.name,
@@ -714,6 +730,9 @@ export default function Dashboard() {
 
   const handleSelectField = useCallback(
     (field: PilotField) => {
+      // Auto-clear any previously drawn custom polygon so stale area never leaks across plots
+      setDrawPoints([]);
+      setDrawMode(false);
       setSelectedField(field);
       setActiveLocation({
         label: field.name,
@@ -766,6 +785,9 @@ export default function Dashboard() {
             return;
           }
 
+          // Clear stale custom polygon whenever user jumps to a new map location
+          setDrawPoints([]);
+          setDrawMode(false);
           setSelectedField(null);
           setActiveLocation({
             label: place.name,
@@ -793,6 +815,8 @@ export default function Dashboard() {
   );
 
   const handleChoosePlace = (place: GeocodedPlace) => {
+    setDrawPoints([]);
+    setDrawMode(false);
     setSelectedField(null);
     setSearchText(place.name);
     setSearchMessage(null);
@@ -926,8 +950,10 @@ export default function Dashboard() {
     window.print();
   };
 
-  const handleExportGeoJson = () => {
-    let geometry: { type: 'Point'; coordinates: [number, number] } | { type: 'Polygon'; coordinates: [number, number][][] };
+  const buildActiveGeoJsonString = useCallback(() => {
+    let geometry:
+      | { type: 'Point'; coordinates: [number, number] }
+      | { type: 'Polygon'; coordinates: [number, number][][] };
 
     if (drawPoints.length >= 3) {
       const ring: [number, number][] = drawPoints.map(([lat, lon]) => [
@@ -970,18 +996,22 @@ export default function Dashboard() {
             areaHa:
               drawPoints.length >= 3
                 ? Number(measuredHa)
-                : selectedField
+                : selectedField && activeLocation.isPilotField
                   ? selectedField.areaHa
                   : null,
             areaAcres:
               drawPoints.length >= 3
                 ? Number(measuredAcres)
-                : selectedField
+                : selectedField && activeLocation.isPilotField
                   ? Number((selectedField.areaHa * 2.47105).toFixed(2))
                   : null,
             perimeter_m: drawPoints.length >= 3 ? Math.round(measuredPerimeterM) : null,
-            centroid_lat: measuredCentroid ? Number(measuredCentroid.lat.toFixed(6)) : Number(activeLocation.lat.toFixed(6)),
-            centroid_lon: measuredCentroid ? Number(measuredCentroid.lon.toFixed(6)) : Number(activeLocation.lon.toFixed(6)),
+            centroid_lat: measuredCentroid
+              ? Number(measuredCentroid.lat.toFixed(6))
+              : Number(activeLocation.lat.toFixed(6)),
+            centroid_lon: measuredCentroid
+              ? Number(measuredCentroid.lon.toFixed(6))
+              : Number(activeLocation.lon.toFixed(6)),
             irrigation_volume_m3: drawPoints.length >= 3 ? polygonIrrigation.cubicMeters : null,
             irrigation_volume_lakh_l: drawPoints.length >= 3 ? polygonIrrigation.lakhLitres : null,
             ndvi: telemetry.ndvi,
@@ -1004,8 +1034,22 @@ export default function Dashboard() {
         },
       ],
     };
+    return JSON.stringify(geojson, null, 2);
+  }, [
+    drawPoints,
+    selectedField,
+    activeLocation,
+    telemetry,
+    measuredHa,
+    measuredAcres,
+    measuredPerimeterM,
+    measuredCentroid,
+    polygonIrrigation,
+    waterData,
+  ]);
 
-    const blob = new Blob([JSON.stringify(geojson, null, 2)], {
+  const handleExportGeoJson = () => {
+    const blob = new Blob([buildActiveGeoJsonString()], {
       type: 'application/geo+json',
     });
     const url = URL.createObjectURL(blob);
@@ -1018,6 +1062,18 @@ export default function Dashboard() {
   };
 
   const handleAddDrawPoint = useCallback((lat: number, lon: number) => {
+    const now = Date.now();
+    const last = lastDrawClickRef.current;
+    // Deduplicate accidental ghost double-fires (< 150ms at near-identical coords)
+    if (
+      last &&
+      now - last.ts < 150 &&
+      Math.abs(last.lat - lat) < 0.00001 &&
+      Math.abs(last.lon - lon) < 0.00001
+    ) {
+      return;
+    }
+    lastDrawClickRef.current = { lat, lon, ts: now };
     setDrawPoints((prev) => [...prev, [lat, lon]]);
   }, []);
 
@@ -1086,60 +1142,80 @@ export default function Dashboard() {
       return;
     }
 
-    const tempPart = waterData ? `${waterData.current.temperatureC}°C, ${waterData.current.conditionEn}.` : '';
+    const token = speechTokenRef.current + 1;
+    speechTokenRef.current = token;
+
+    const topRisk = waterData
+      ? compute5DayDiseaseRadar(waterData.daily, waterData.current, 10)
+          .items.slice()
+          .sort((a, b) => b.score - a.score)[0]
+      : null;
+    const tempPart = waterData
+      ? `${waterData.current.temperatureC}°C, ${waterData.current.conditionEn}.`
+      : '';
     const rainPart = waterData
       ? `${t('rain48hTitle')}: ${waterData.next48hRainProb}%. ${(waterData.next48hRainProb ?? 0) >= 50 ? t('rain48hHigh') : t('rain48hLow')}`
       : '';
-    const rawAdvisoryText = `${activeLocation.label}. ${farmerIrrigationAdvice.heading}. ${farmerIrrigationAdvice.sub} ${tempPart} ${rainPart} ${t('soilMoistureTitle')}: ${telemetry.smi}%, ${farmerMoistureLabel.title}.`;
+    const diseasePart = topRisk
+      ? `${
+          language === 'hi'
+            ? topRisk.farmerTitleHi
+            : language === 'hinglish'
+              ? topRisk.farmerTitleHinglish
+              : topRisk.nameEn
+        }: ${topRisk.score}%. ${
+          language === 'hi'
+            ? topRisk.preventiveFarmerHi
+            : language === 'hinglish'
+              ? topRisk.preventiveFarmerHinglish
+              : topRisk.preventiveFarmerEn
+        }`
+      : '';
+
+    const rawAdvisoryText = `${activeLocation.label}. ${farmerIrrigationAdvice.heading}. ${farmerIrrigationAdvice.sub} ${tempPart} ${rainPart} ${t('soilMoistureTitle')}: ${telemetry.smi}%, ${farmerMoistureLabel.title}. ${diseasePart}`;
     const advisoryText = prepareTextForSpeech(rawAdvisoryText, language, 'farmer');
+
+    const startChunkedFallback = () => {
+      speechTimerRef.current = speakChunksWithQueue({
+        text: advisoryText,
+        locale: language === 'hinglish' || language === 'bi' ? 'hi-IN' : meta.speechLocale,
+        rate: 0.92,
+        shouldContinue: () => speechTokenRef.current === token,
+        onStart: () => setAudioState('playing'),
+        onDone: () => setAudioState('idle'),
+      });
+    };
 
     setAudioState('loading');
     try {
       const url = await fetchTtsAudioUrl(advisoryText, meta.backendName);
+      if (speechTokenRef.current !== token) {
+        URL.revokeObjectURL(url);
+        return;
+      }
       const audio = new Audio(url);
       audio.playbackRate = 0.92;
       audioRef.current = audio;
       audio.onended = () => {
         URL.revokeObjectURL(url);
-        audioRef.current = null;
-        setAudioState('idle');
+        if (speechTokenRef.current === token) {
+          audioRef.current = null;
+          setAudioState('idle');
+        }
       };
       audio.onerror = () => {
         URL.revokeObjectURL(url);
-        audioRef.current = null;
-        setAudioState('idle');
+        if (speechTokenRef.current === token) {
+          audioRef.current = null;
+          startChunkedFallback();
+        }
       };
       setAudioState('playing');
       await audio.play();
     } catch {
-      if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
-        setAudioState('idle');
-        return;
+      if (speechTokenRef.current === token) {
+        startChunkedFallback();
       }
-      window.speechSynthesis.cancel();
-      const rawChunks = advisoryText.split(/(?<=[।.!?])\s+/).filter(Boolean);
-      const chunks: string[] = [];
-      for (const c of rawChunks) {
-        if (c.length <= 140) chunks.push(c);
-        else {
-          for (let i = 0; i < c.length; i += 140) chunks.push(c.slice(i, i + 140));
-        }
-      }
-      setAudioState('playing');
-      let idx = 0;
-      const speakNext = () => {
-        if (idx >= chunks.length) {
-          setAudioState('idle');
-          return;
-        }
-        const utter = new SpeechSynthesisUtterance(chunks[idx++]);
-        utter.lang = meta.speechLocale;
-        utter.rate = 0.92;
-        utter.onend = speakNext;
-        utter.onerror = () => setAudioState('idle');
-        window.speechSynthesis.speak(utter);
-      };
-      speakNext();
     }
   };
 
@@ -1758,7 +1834,7 @@ export default function Dashboard() {
                       </div>
                     </div>
                     {drawPoints.length >= 3 && (
-                      <div className="mt-2 grid grid-cols-2 gap-1.5 text-center text-[10px]">
+                      <div className="mt-2 grid grid-cols-2 gap-1.5 text-center text-[10px] sm:grid-cols-3">
                         <div className="rounded-lg bg-[#FFFFFF] p-1.5 dark:bg-[#111827]">
                           <b className="block text-xs text-[#15803D] dark:text-[#22C55E]">{measuredAcres}</b>
                           {t('acres')}
@@ -1772,6 +1848,10 @@ export default function Dashboard() {
                           {t('bigha')}
                         </div>
                         <div className="rounded-lg bg-[#FFFFFF] p-1.5 dark:bg-[#111827]">
+                          <b className="block text-xs text-[#0369A1] dark:text-[#7DD3FC]">{measuredGuntha}</b>
+                          Guntha
+                        </div>
+                        <div className="col-span-2 rounded-lg bg-[#FFFFFF] p-1.5 sm:col-span-2 dark:bg-[#111827]">
                           <b className="block text-xs text-[#D97706] dark:text-[#FBBF24]">{measuredDismil}</b>
                           {t('dismil')}
                         </div>
@@ -2106,7 +2186,10 @@ export default function Dashboard() {
               onClick={() => {
                 setCurtainEnabled((prev) => {
                   const next = !prev;
-                  if (next) setDrawMode(false);
+                  if (next) {
+                    setDrawMode(false);
+                    if (basemap === 'street') setBasemap('hybrid');
+                  }
                   return next;
                 });
               }}
@@ -2513,11 +2596,19 @@ export default function Dashboard() {
             </button>
             <button
               type="button"
+              onClick={() => setShowGeoJsonModal(true)}
+              className="inline-flex items-center justify-center gap-1 rounded-xl border border-[#0284C7]/25 bg-[#F0F9FF] py-2 text-[10px] font-bold text-[#0369A1] transition hover:bg-[#0284C7]/15 dark:border-[#38BDF8]/30 dark:bg-[#0C4A6E]/35 dark:text-[#7DD3FC]"
+            >
+              <Copy className="h-3.5 w-3.5" />
+              Inspect GeoJSON
+            </button>
+            <button
+              type="button"
               onClick={handlePrintReport}
-              className="inline-flex items-center justify-center gap-1 rounded-xl bg-[#0F2A4A] py-2 text-[10px] font-bold text-white transition hover:bg-[#173a66] dark:bg-[#38BDF8] dark:text-[#0B1120]"
+              className="col-span-2 inline-flex items-center justify-center gap-1 rounded-xl bg-[#0F2A4A] py-2 text-[10px] font-bold text-white transition hover:bg-[#173a66] dark:bg-[#38BDF8] dark:text-[#0B1120]"
             >
               <Printer className="h-3.5 w-3.5" />
-              PDF
+              EO Brief (PDF)
             </button>
           </div>
         </aside>
@@ -2626,7 +2717,22 @@ export default function Dashboard() {
         />
       )}
 
-      <AgronomicPhysicsPanel waterData={waterData} locationLabel={activeLocation.label} />
+      <AgronomicPhysicsPanel
+        key={`${selectedField?.id ?? 'custom'}-${telemetry.cropLabel}`}
+        waterData={waterData}
+        locationLabel={activeLocation.label}
+        initialPresetId={
+          telemetry.cropLabel.toLowerCase().includes('gram')
+            ? 'gram'
+            : telemetry.cropLabel.toLowerCase().includes('paddy') ||
+                telemetry.cropLabel.toLowerCase().includes('rice')
+              ? 'paddy'
+              : telemetry.cropLabel.toLowerCase().includes('soy') ||
+                  telemetry.cropLabel.toLowerCase().includes('maize')
+                ? 'soybean'
+                : 'wheat'
+        }
+      />
 
       <DataProvenanceDrawer />
 
@@ -2743,6 +2849,53 @@ export default function Dashboard() {
                 />
               </BarChart>
             </ResponsiveContainer>
+          </div>
+        </div>
+      )}
+      {showGeoJsonModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Inspect RFC 7946 GeoJSON"
+          className="no-print fixed inset-0 z-[2000] flex items-center justify-center bg-[#0F172A]/60 p-4 backdrop-blur-sm"
+        >
+          <div className="flex max-h-[85vh] w-full max-w-2xl flex-col rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] shadow-2xl dark:border-[#1E293B] dark:bg-[#111827]">
+            <div className="flex items-center justify-between border-b border-[#E2E8F0] px-5 py-3.5 dark:border-[#1E293B]">
+              <div>
+                <h3 className="text-sm font-extrabold text-[#0F2A4A] dark:text-[#38BDF8]">
+                  RFC 7946 GeoJSON Inspector — {activeLocation.label}
+                </h3>
+                <p className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
+                  CRS: EPSG:4326 (WGS 84) • Compatible with QGIS &amp; Google Earth Engine
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    void navigator.clipboard.writeText(buildActiveGeoJsonString()).then(() => {
+                      setGeoJsonCopied(true);
+                      window.setTimeout(() => setGeoJsonCopied(false), 2000);
+                    });
+                  }}
+                  className="inline-flex items-center gap-1 rounded-lg bg-[#15803D] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#166534] dark:bg-[#22C55E] dark:text-[#0B1120]"
+                >
+                  {geoJsonCopied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                  {geoJsonCopied ? 'Copied!' : 'Copy JSON'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowGeoJsonModal(false)}
+                  className="rounded-lg border border-[#E2E8F0] p-1.5 text-[#475569] hover:text-[#0F172A] dark:border-[#1E293B] dark:text-[#CBD5E1]"
+                  aria-label="Close GeoJSON Inspector"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+            <pre className="flex-1 overflow-auto bg-[#F8FAFC] p-4 font-mono text-[11px] leading-relaxed text-[#0F172A] dark:bg-[#0B1120] dark:text-[#E2E8F0]">
+              {buildActiveGeoJsonString()}
+            </pre>
           </div>
         </div>
       )}

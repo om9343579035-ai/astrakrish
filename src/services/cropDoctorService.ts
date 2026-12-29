@@ -370,7 +370,7 @@ export async function askCropDoctor(params: {
   });
 
   const controller = new AbortController();
-  const timer = window.setTimeout(() => controller.abort(), 65000);
+  const timer = window.setTimeout(() => controller.abort(), 35000);
 
   let res: Response;
   try {
@@ -379,8 +379,24 @@ export async function askCropDoctor(params: {
       body: formData,
       signal: controller.signal,
     });
-  } catch {
-    // Only fall back to Local Demo Mode on genuine network/offline/timeout errors
+  } catch (err) {
+    const isAbort = err instanceof DOMException && err.name === 'AbortError';
+    if (isAbort) {
+      return {
+        reply:
+          language === 'Hindi'
+            ? '⏱️ AI सर्वर को जवाब देने में 35 सेकंड से अधिक समय लगा (ट्रैफ़िक या कोल्ड स्टार्ट)। कृपया नीचे **Retry / दोबारा भेजें** दबाएँ।'
+            : language === 'Hinglish'
+              ? '⏱️ AI server ne 35 second mein jawab nahi diya (cold start ya high load). Kripya neeche **Retry / Dobara Bhejein** button dabayein.'
+              : '⏱️ The AI server timed out after 35 seconds (likely cold start or temporary RPM spike). Please click **Retry / Dobara Bhejein** below.',
+        source: 'Backend Error',
+        confidence: 'N/A',
+        imagesAnalyzed: 0,
+        modelLabel: 'Timeout (35s)',
+        isError: true,
+      };
+    }
+    // Only fall back to Local Demo Mode on genuine network/offline errors
     return {
       reply: buildLocalFallbackReply(message, language, mode, location, mediaBlobs.length),
       source: 'Local Demo Mode',

@@ -109,7 +109,11 @@ function calcNbr(b8a: number, b12: number): number {
   return denom <= 0 ? 0 : (b8a - b12) / denom;
 }
 
-export default function ParaliBurnAuditor() {
+interface ParaliBurnAuditorProps {
+  defaultAreaHa?: number;
+}
+
+export default function ParaliBurnAuditor({ defaultAreaHa }: ParaliBurnAuditorProps = {}) {
   const { location } = useActiveLocation();
   const [presetId, setPresetId] = useState<string>('severe-burn');
   const [b8aPre, setB8aPre] = useState<number>(0.38);
@@ -117,9 +121,11 @@ export default function ParaliBurnAuditor() {
   const [b8aPost, setB8aPost] = useState<number>(0.17);
   const [b12Post, setB12Post] = useState<number>(0.41);
   const [areaHaInput, setAreaHaInput] = useState<string>(() =>
-    location.drawnAreaHa && location.drawnAreaHa >= 0.1
-      ? location.drawnAreaHa.toFixed(2)
-      : '1.00'
+    defaultAreaHa && defaultAreaHa >= 0.1
+      ? defaultAreaHa.toFixed(2)
+      : location.drawnAreaHa && location.drawnAreaHa >= 0.1
+        ? location.drawnAreaHa.toFixed(2)
+        : '1.00'
   );
 
   const areaHa = Math.max(0.1, Math.min(500, Number(areaHaInput) || 1.0));

@@ -452,7 +452,14 @@ export default function Analytics() {
       />
       <SpectralRadarWorkbench />
       <MultiFrequencyFleetCard />
-      <ParaliBurnAuditor />
+      <ParaliBurnAuditor
+        key={`parali-${selectedField.id}`}
+        defaultAreaHa={
+          selectedField.id === 'ACTIVE-USER-AOI' && location.drawnAreaHa
+            ? location.drawnAreaHa
+            : selectedField.areaHa
+        }
+      />
     </div>
   );
 }

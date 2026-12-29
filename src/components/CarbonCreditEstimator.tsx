@@ -61,11 +61,12 @@ export default function CarbonCreditEstimator({
       (practices.drip ? PRACTICE_FACTORS.drip : 0) +
       (practices.mulching ? PRACTICE_FACTORS.mulching : 0) +
       (practices.organic ? PRACTICE_FACTORS.organic : 0);
-    const annualTonnes = ha * perHa;
-    const annualInr = Math.round(annualTonnes * INDICATIVE_RATE_INR_PER_TCO2);
+    // Round displayed tCO2e FIRST so (displayed tCO2e × ₹1,350) matches ₹/yr to the exact rupee
+    const annualTonnesNum = Number((ha * perHa).toFixed(2));
+    const annualInr = Math.round(annualTonnesNum * INDICATIVE_RATE_INR_PER_TCO2);
     return {
       ha: ha.toFixed(2),
-      annualTonnes: annualTonnes.toFixed(2),
+      annualTonnes: annualTonnesNum.toFixed(2),
       annualInr,
       activeCount: Object.values(practices).filter(Boolean).length,
     };

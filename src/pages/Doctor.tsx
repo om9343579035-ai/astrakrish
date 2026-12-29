@@ -216,10 +216,38 @@ function formatSessionTime(iso: string): string {
   }
 }
 
-function autoTitleFromPrompt(prompt: string): string {
+function autoTitleFromPrompt(
+  prompt: string,
+  sessionMode: 'farmer' | 'scientist' = 'farmer',
+  locFallback = ''
+): string {
   const cleaned = prompt.replace(/\s+/g, ' ').trim();
   if (!cleaned) return 'Crop Photo Diagnosis';
-  return cleaned.length > 42 ? `${cleaned.slice(0, 40)}…` : cleaned;
+
+  // Detect Planner-style Scientist prompt -> "Crop • Location (SAR-EO)"
+  const sciMatch = cleaned.match(/review for\s+([A-Za-z0-9/\s-]+?)\s+near\s+([^.,]+)/i);
+  if (sciMatch) {
+    const shortLoc = sciMatch[2].split('—')[0].trim();
+    return `${sciMatch[1].trim()} • ${shortLoc} (SAR-EO)`;
+  }
+  // Detect Planner-style Farmer prompt -> "Crop • Location"
+  const farmEnMatch = cleaned.match(/advice for\s+([A-Za-z0-9/\s-]+?)\s+near\s+([^.,]+)/i);
+  if (farmEnMatch) {
+    const shortLoc = farmEnMatch[2].split('—')[0].trim();
+    return `${farmEnMatch[1].trim()} • ${shortLoc}`;
+  }
+  const farmHiMatch = cleaned.match(/^(.+?)\s+के पास\s+(.+?)\s+की फ़सल/);
+  if (farmHiMatch) {
+    return `${farmHiMatch[2].trim()} • ${farmHiMatch[1].trim()}`;
+  }
+  const farmHinglishMatch = cleaned.match(/^(.+?)\s+ke paas\s+(.+?)\s+fasal/i);
+  if (farmHinglishMatch) {
+    return `${farmHinglishMatch[2].trim()} • ${farmHinglishMatch[1].trim()}`;
+  }
+
+  const suffix = sessionMode === 'scientist' && locFallback ? ` • ${locFallback.split('—')[0].trim()}` : '';
+  const maxBody = suffix ? 28 : 40;
+  return cleaned.length > maxBody ? `${cleaned.slice(0, maxBody)}…${suffix}` : `${cleaned}${suffix}`;
 }
 
 function stripLatexForSpeech(text: string): string {
@@ -605,15 +633,24 @@ export default function Doctor() {
     if (mode === 'scientist') {
       return `Perform SAR-optical stress assessment (linear Dual-Pol RVI / GRD RVI4 proxy), FAO-56 Kc/ETc water balance, and technical pathology review for ${crop} near ${locParam}.`;
     }
-    if (langCode === 'hi') {
-      return `${locParam} के पास ${crop} की फ़सल के लिए कीट रोकथाम, रोग चेतावनी और सिंचाई सलाह दें।`;
-    }
-    if (langCode === 'hinglish') {
-      return `${locParam} ke paas ${crop} fasal ke liye keet roktham, rog chetavni aur sinchai salah dein.`;
-    }
-    return `Give pest prevention, disease warning, and irrigation advice for ${crop} near ${locParam}.`;
+    const localizedPrompt: Record<string, string> = {
+      hi: `${locParam} के पास ${crop} की फ़सल के लिए कीट रोकथाम, रोग चेतावनी और सिंचाई सलाह दें।`,
+      hinglish: `${locParam} ke paas ${crop} fasal ke liye keet roktham, rog chetavni aur sinchai salah dein.`,
+      bi: `${locParam} के पास ${crop} की फ़सल के लिए रोग चेतावनी और सिंचाई सलाह दें। (Give pest & irrigation advice for ${crop} near ${locParam}.)`,
+      mr: `${locParam} जवळील ${crop} पिकासाठी कीड नियंत्रण, रोग सूचना आणि पाणी व्यवस्थापन सल्ला द्या.`,
+      pa: `${locParam} ਨੇੜੇ ${crop} ਫ਼ਸਲ ਲਈ ਕੀਟ ਰੋਕਥਾਮ, ਰੋਗ ਚੇਤਾਵਨੀ ਅਤੇ ਸਿੰਚਾਈ ਸਲਾਹ ਦਿਓ।`,
+      ta: `${locParam} அருகே ${crop} பயிருக்கு பூச்சி தடுப்பு, நோய் எச்சரிக்கை மற்றும் பாசன ஆலோசனை வழங்கவும்.`,
+      te: `${locParam} సమీపంలో ${crop} పంటకు పురుగుల నివారణ, తెగులు హెచ్చరిక మరియు నీటిపారుదల సలహా ఇవ్వండి.`,
+      bn: `${locParam}-এর কাছে ${crop} ফসলের জন্য পোকামাকড় দমন, রোগ সতর্কতা ও সেচের পরামর্শ দিন।`,
+      gu: `${locParam} પાસે ${crop} પાક માટે જીવાત નિયંત્રણ, રોગ ચેતવણી અને પિયત સલાહ આપો.`,
+    };
+    return (
+      localizedPrompt[langCode] ??
+      `Give pest prevention, disease warning, and irrigation advice for ${crop} near ${locParam}.`
+    );
   });
   const [sending, setSending] = useState(false);
+  const [lastFailedPrompt, setLastFailedPrompt] = useState<string | null>(null);
   const [slowWait, setSlowWait] = useState(false);
   useEffect(() => {
     if (!sending) return;
@@ -1107,7 +1144,7 @@ export default function Doctor() {
         if (!prev.some((s) => s.id === targetSessionId)) {
           const fresh: ChatSession = {
             id: targetSessionId,
-            title: autoTitleFromPrompt(userMsg.text),
+            title: autoTitleFromPrompt(userMsg.text, mode, location.name),
             locationLabel: location.name,
             sessionMode: mode,
             createdAt: nowIso,
@@ -1127,7 +1164,9 @@ export default function Doctor() {
           return {
             ...s,
             sessionMode: s.sessionMode ?? mode,
-            title: isFirstUserMsg ? autoTitleFromPrompt(userMsg.text) : s.title,
+            title: isFirstUserMsg
+              ? autoTitleFromPrompt(userMsg.text, mode, location.name)
+              : s.title,
             locationLabel: location.name,
             updatedAt: nowIso,
             messages: [...s.messages, userMsg],
@@ -1142,6 +1181,7 @@ export default function Doctor() {
         setInput('');
         replaceMediaFrames([]);
       }
+      setLastFailedPrompt(null);
       setSending(true);
 
       const result = await askCropDoctor({
@@ -1152,6 +1192,10 @@ export default function Doctor() {
         mediaBlobs: useAttachments.map((m) => m.blob),
         history: historyTurns,
       });
+
+      if (result.isError) {
+        setLastFailedPrompt(text);
+      }
 
       const aiMsg: ChatMessage = {
         id: `a-${Date.now() + 1}`,
@@ -1559,11 +1603,18 @@ export default function Doctor() {
           <div className="shrink-0 flex flex-wrap items-center gap-2.5 rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] px-4 py-2 text-xs text-[#475569] shadow-sm dark:border-[#1E293B] dark:bg-[#111827] dark:text-[#94A3B8]">
             <span className="inline-flex items-center gap-1 font-bold text-[#0F2A4A] dark:text-[#38BDF8]">
               <MapPin className="h-3.5 w-3.5 text-[#15803D] dark:text-[#22C55E]" />
-              Context:
+              Active Map AOI:
             </span>
             <span className="font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
               {location.name} ({location.state})
             </span>
+            {activeSession.locationLabel &&
+              activeSession.locationLabel.trim().toLowerCase() !== location.name.trim().toLowerCase() &&
+              messages.some((msg) => msg.sender === 'user') && (
+                <span className="rounded-full border border-[#D97706]/35 bg-[#FFFBEB] px-2.5 py-0.5 text-[10px] font-bold text-[#B45309] dark:border-[#F59E0B]/40 dark:bg-[#451A03]/50 dark:text-[#FCD34D]">
+                  Thread Plot: {activeSession.locationLabel}
+                </span>
+              )}
             {location.temperatureC !== undefined && (
               <span>
                 • Temp: <b className="text-[#0F172A] dark:text-[#F1F5F9]">{location.temperatureC}°C</b>
@@ -1727,9 +1778,23 @@ export default function Doctor() {
                   <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[#15803D] dark:text-[#22C55E]" />
                   <span>
                     {slowWait
-                      ? 'AI server may be waking up — first request can take ~30–60s. Please wait…'
+                      ? 'AI server is taking longer (cold start / rate limit) — auto-timeout guard at 35s…'
                       : `${t('analyzingLabel')} (${language})`}
                   </span>
+                </div>
+              )}
+              {!sending && lastFailedPrompt && (
+                <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[#D97706]/35 bg-[#FFFBEB] px-3 py-2 text-xs dark:border-[#F59E0B]/40 dark:bg-[#451A03]/40">
+                  <span className="font-semibold text-[#B45309] dark:text-[#FCD34D]">
+                    Request stalled or timed out.
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => void sendQuery(lastFailedPrompt)}
+                    className="rounded-lg bg-[#D97706] px-3 py-1 text-[11px] font-bold text-white hover:bg-[#B45309] dark:bg-[#F59E0B] dark:text-[#0B1120]"
+                  >
+                    Retry / Dobara Bhejein
+                  </button>
                 </div>
               )}
               <div ref={messagesEndRef} />

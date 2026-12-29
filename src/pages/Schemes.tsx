@@ -797,10 +797,20 @@ export default function Schemes() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h3 className="text-base font-extrabold text-[#0F2A4A] dark:text-[#38BDF8]">
-                  In-App ICAR KVK Directory (India)
+                  {language === 'hi'
+                    ? 'इन-ऐप ICAR KVK निर्देशिका (भारत)'
+                    : language === 'hinglish'
+                      ? 'In-App ICAR KVK Directory (Apne Zile ka KVK)'
+                      : language === 'bi'
+                        ? 'ICAR KVK Directory / कृषि विज्ञान केंद्र निर्देशिका'
+                        : 'In-App ICAR KVK Directory (India)'}
                 </h3>
                 <p className="mt-0.5 text-xs text-[#475569] dark:text-[#94A3B8]">
-                  Find district Krishi Vigyan Kendra centres across 11 major agricultural states with 1-tap Google Maps navigation from {location.name}.
+                  {language === 'hi'
+                    ? `11 प्रमुख कृषि राज्यों के जिला कृषि विज्ञान केंद्र — ${location.name} से लाइव GPS नेविगेशन।`
+                    : language === 'hinglish'
+                      ? `11 pramukh rajyon ke KVK kendra — ${location.name} se 1-tap Google Maps rasta.`
+                      : `Find district Krishi Vigyan Kendra centres across 11 major agricultural states with 1-tap Google Maps navigation from ${location.name}.`}
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">

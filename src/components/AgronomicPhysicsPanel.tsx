@@ -9,6 +9,15 @@ import {
   computeUsdaScsEffectiveRain,
 } from '../utils/agronomicPhysics';
 
+// Canonical FAO-56 mid-season Kc values per crop preset so switching Crop Kc Basis recomputes ETc live
+const CROP_KC_MAP: Record<string, number> = {
+  wheat: 1.15,
+  gram: 0.65,
+  paddy: 1.2,
+  soybean: 0.85,
+  cotton: 1.05,
+};
+
 interface AgronomicPhysicsPanelProps {
   waterData: IrrigationSummary | null;
   locationLabel: string;
@@ -23,6 +32,7 @@ export default function AgronomicPhysicsPanel({
   const [presetId, setPresetId] = useState<string>(initialPresetId);
   const activePreset =
     CROP_TBASE_PRESETS.find((p) => p.id === presetId) ?? CROP_TBASE_PRESETS[0];
+  const activeKc = CROP_KC_MAP[activePreset.id] ?? 1.0;
 
   const metrics = useMemo(() => {
     const day0 = waterData?.daily[0];
@@ -50,9 +60,11 @@ export default function AgronomicPhysicsPanel({
         : Number((gddToday * 8).toFixed(1));
 
     const totalRain8d = waterData?.totalRainMm ?? 0;
-    const totalEtc8d = waterData?.totalEtcMm ?? 28;
+    const totalEt08d = waterData?.totalEt0Mm ?? 28;
+    // Dynamically recompute ETc (8d) = ET0 × Kc and Net Irrigation = max(0, ETc - Peff)
+    const dynamicEtc8d = Number((totalEt08d * activeKc).toFixed(1));
     const pEff8d = computeUsdaScsEffectiveRain(totalRain8d, dailyDays.length || 8);
-    const irrig = computeNetIrrigation(totalEtc8d, pEff8d);
+    const irrig = computeNetIrrigation(dynamicEtc8d, pEff8d);
 
     return {
       tmax: Number(tmax.toFixed(1)),
@@ -64,11 +76,12 @@ export default function AgronomicPhysicsPanel({
       gddToday,
       gdd8d,
       totalRain8d,
-      totalEtc8d,
+      totalEt08d,
+      dynamicEtc8d,
       pEff8d,
       irrig,
     };
-  }, [waterData, activePreset.tBaseC]);
+  }, [waterData, activePreset.tBaseC, activeKc]);
 
   return (
     <div className="print-reset rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-5 shadow-sm dark:border-[#1E293B] dark:bg-[#111827]">
@@ -81,7 +94,7 @@ export default function AgronomicPhysicsPanel({
             Agronomic Energy &amp; Water Balance — {locationLabel}
           </h3>
           <p className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
-            Source: {waterData?.source ?? 'Loading Open-Meteo…'} • Tmax {metrics.tmax}°C / Tmin{' '}
+            Source: {waterData?.source ?? 'Loading Open-Meteo…'} • ET₀(8d) {metrics.totalEt08d.toFixed(1)} mm × Kc {activeKc.toFixed(2)} = ETc {metrics.dynamicEtc8d.toFixed(1)} mm • Tmax {metrics.tmax}°C / Tmin{' '}
             {metrics.tmin}°C • RH {metrics.rh}% • u₂ {metrics.windMs} m/s • Rₛ {metrics.radMj}{' '}
             MJ/m²/d
           </p>
@@ -89,7 +102,7 @@ export default function AgronomicPhysicsPanel({
 
         <label className="text-[11px]">
           <span className="mr-1.5 font-bold text-[#475569] dark:text-[#94A3B8]">
-            Crop T_base:
+            Crop Kc Basis:
           </span>
           <select
             value={presetId}
@@ -98,7 +111,7 @@ export default function AgronomicPhysicsPanel({
           >
             {CROP_TBASE_PRESETS.map((p) => (
               <option key={p.id} value={p.id}>
-                {p.label}
+                {p.label} • Kc {(CROP_KC_MAP[p.id] ?? 1.0).toFixed(2)}
               </option>
             ))}
           </select>

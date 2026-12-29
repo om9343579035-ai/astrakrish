@@ -888,6 +888,7 @@ export const BI_DICT: TranslationDict = {
   passbookTitle: 'Digital Khet Passbook / डिजिटल पासबुक',
   schemesTitle: 'Kisan Seva & Fasal Bima (PMFBY) / किसान सेवा एवं बीमा',
   plannerTitle: 'All-Season Crop Planner / सभी मौसम की फ़सल योजना',
+  askDoctorAboutCrop: 'Ask Crop Doctor about / फ़सल डॉक्टर से पूछें:',
   spraySafeTitle: 'Safe to Spray / छिड़काव सुरक्षित',
   sprayCautionTitle: 'Caution / सावधानी रखें',
   sprayAvoidTitle: 'Avoid Spray / छिड़काव टालें',
