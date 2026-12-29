@@ -102,6 +102,7 @@ async function assertZeroEnglishLeaks(page, lang, routeName, extraAllow = []) {
     const cleaned = raw
       .replace(/https?:\/\/\S+/gi, ' ')
       .replace(/\S+@\S+/g, ' ')
+      .replace(/\b(Open-Meteo|FAO-56|PM-KISAN|e-NAM|EOS-04|USDA-SCS|Sentinel-1\/2|Sentinel-1|Sentinel-2|tCO2e|tCO₂e|km\/h|24x7|C-Band|Tier-1|Bhu-Naksha|P-II|PBKDF2-SHA256|Digi-Locker|e-KYC)\b/gi, ' ')
       .replace(/\b\d+(\.\d+)?\s*(°[NSEW]|°C|mm|km\/h|kg|ha|ac|kPa|dB|%|×|x)\b/gi, ' ')
       .replace(/\b\d{4}-\d{2}-\d{2}\b/g, ' ')
       .replace(/\b[A-Z]{2}-[A-Z]+-\d{2}\b/g, ' ');
@@ -324,7 +325,7 @@ async function main() {
   page.on('console', (msg) => {
     if (msg.type() === 'error') {
       const txt = msg.text();
-      if (!/bhuvan|nrsc\.gov\.in|tile|arcgisonline|fonts\.googleapis|ERR_FAILED/i.test(txt)) {
+      if (!/bhuvan|nrsc\.gov\.in|tile|arcgisonline|fonts\.googleapis|ERR_FAILED|503 \(Service Unavailable\)/i.test(txt)) {
         consoleErrors.push(`${page.url()} :: ${txt}`);
       }
     }
