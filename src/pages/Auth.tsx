@@ -13,9 +13,11 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
+import { getFarmerUiPack } from '../i18n/farmer';
 
 export default function Auth() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  const a = getFarmerUiPack(language).auth;
   const [tab, setTab] = useState<'login' | 'register'>('login');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -31,15 +33,15 @@ export default function Auth() {
     setError(null);
 
     if (tab === 'register' && name.trim().length < 2) {
-      setError('Please enter your full name (at least 2 characters).');
+      setError(a.errName);
       return;
     }
     if (!email.includes('@')) {
-      setError('Please enter a valid email address.');
+      setError(a.errEmail);
       return;
     }
     if (password.length < 8) {
-      setError('Password must be at least 8 characters long.');
+      setError(a.errPassword);
       return;
     }
 
@@ -52,7 +54,7 @@ export default function Auth() {
       }
       navigate('/map');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Authentication failed. Please try again.');
+      setError(err instanceof Error ? err.message : a.errGeneric);
     } finally {
       setSubmitting(false);
     }
@@ -66,12 +68,11 @@ export default function Auth() {
             <CheckCircle2 className="h-6 w-6" />
           </div>
           <h1 className="mt-4 text-xl font-extrabold text-[#0F172A] dark:text-[#F1F5F9]">
-            Signed in as {user.name}
+            {a.signedInAs}: {user.name}
           </h1>
           <p className="mt-1 text-xs text-[#475569] dark:text-[#94A3B8]">{user.email}</p>
           <p className="mt-3 text-xs text-[#475569] dark:text-[#94A3B8]">
-            Your pinned farms, Crop Doctor chats, theme, and Farmer/Scientist mode are synced to
-            SQLite.
+            {a.syncedNote}
           </p>
           <div className="mt-6 flex flex-col gap-2.5">
             <Link
@@ -230,7 +231,7 @@ export default function Auth() {
 
         <p className="mt-4 flex items-center justify-center gap-1.5 text-[11px] text-[#64748B] dark:text-[#94A3B8]">
           <ShieldCheck className="h-3.5 w-3.5 text-[#15803D] dark:text-[#22C55E]" />
-          PBKDF2-SHA256 salted hashing &amp; JWT session security
+          {a.securityNote}
         </p>
       </div>
     </div>

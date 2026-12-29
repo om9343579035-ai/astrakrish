@@ -51,6 +51,7 @@ import { useLanguage } from '../context/LanguageContext';
 import { LANGUAGE_LIST, type LanguageCode } from '../i18n/types';
 import { chatsApi } from '../services/api';
 import { prepareTextForSpeech } from '../utils/speechText';
+import { getFarmerUiPack } from '../i18n/farmer';
 import {
   LANGUAGE_OPTIONS,
   askCropDoctor,
@@ -1573,7 +1574,7 @@ export default function Doctor() {
                 type="button"
                 onClick={() => setSpeechRate((r) => (r <= 0.86 ? 0.92 : r <= 0.95 ? 1.0 : 0.85))}
                 className="inline-flex items-center gap-1 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-2 text-[11px] font-bold text-[#0F2A4A] transition hover:bg-[#E2E8F0]/60 dark:border-[#1E293B] dark:bg-[#0B1120] dark:text-[#38BDF8]"
-                title="Toggle voice playback speed (0.85× / 0.92× / 1.0×)"
+                title={getFarmerUiPack(langCode).doctor.speedTooltip}
               >
                 {speechRate.toFixed(2).replace(/\.00$/, '.0')}×
               </button>
@@ -1603,7 +1604,7 @@ export default function Doctor() {
           <div className="shrink-0 flex flex-wrap items-center gap-2.5 rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] px-4 py-2 text-xs text-[#475569] shadow-sm dark:border-[#1E293B] dark:bg-[#111827] dark:text-[#94A3B8]">
             <span className="inline-flex items-center gap-1 font-bold text-[#0F2A4A] dark:text-[#38BDF8]">
               <MapPin className="h-3.5 w-3.5 text-[#15803D] dark:text-[#22C55E]" />
-              Active Map AOI:
+              {mode === 'scientist' ? 'Active Map AOI:' : getFarmerUiPack(langCode).doctor.activeAoiLabel}
             </span>
             <span className="font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
               {location.name} ({location.state})
@@ -1612,7 +1613,8 @@ export default function Doctor() {
               activeSession.locationLabel.trim().toLowerCase() !== location.name.trim().toLowerCase() &&
               messages.some((msg) => msg.sender === 'user') && (
                 <span className="rounded-full border border-[#D97706]/35 bg-[#FFFBEB] px-2.5 py-0.5 text-[10px] font-bold text-[#B45309] dark:border-[#F59E0B]/40 dark:bg-[#451A03]/50 dark:text-[#FCD34D]">
-                  Thread Plot: {activeSession.locationLabel}
+                  {mode === 'scientist' ? 'Thread Plot:' : getFarmerUiPack(langCode).doctor.threadPlotLabel}{' '}
+                  {activeSession.locationLabel}
                 </span>
               )}
             {location.temperatureC !== undefined && (
@@ -1778,7 +1780,9 @@ export default function Doctor() {
                   <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[#15803D] dark:text-[#22C55E]" />
                   <span>
                     {slowWait
-                      ? 'AI server is taking longer (cold start / rate limit) — auto-timeout guard at 35s…'
+                      ? mode === 'scientist'
+                        ? 'AI server is taking longer (cold start / rate limit) — auto-timeout guard at 35s…'
+                        : getFarmerUiPack(langCode).doctor.slowWaitNotice
                       : `${t('analyzingLabel')} (${language})`}
                   </span>
                 </div>
@@ -1786,14 +1790,16 @@ export default function Doctor() {
               {!sending && lastFailedPrompt && (
                 <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[#D97706]/35 bg-[#FFFBEB] px-3 py-2 text-xs dark:border-[#F59E0B]/40 dark:bg-[#451A03]/40">
                   <span className="font-semibold text-[#B45309] dark:text-[#FCD34D]">
-                    Request stalled or timed out.
+                    {mode === 'scientist'
+                      ? 'Request stalled or timed out.'
+                      : getFarmerUiPack(langCode).doctor.timeoutMsg}
                   </span>
                   <button
                     type="button"
                     onClick={() => void sendQuery(lastFailedPrompt)}
                     className="rounded-lg bg-[#D97706] px-3 py-1 text-[11px] font-bold text-white hover:bg-[#B45309] dark:bg-[#F59E0B] dark:text-[#0B1120]"
                   >
-                    Retry / Dobara Bhejein
+                    {mode === 'scientist' ? 'Retry' : getFarmerUiPack(langCode).doctor.retryBtn}
                   </button>
                 </div>
               )}

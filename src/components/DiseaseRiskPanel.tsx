@@ -1,8 +1,35 @@
 import { ShieldAlert, Thermometer, Droplets, Bug, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { useMemo } from 'react';
 import { useLanguage } from '../context/LanguageContext';
+import { getFarmerUiPack } from '../i18n/farmer';
+import type { FarmerDiseaseText } from '../i18n/farmer/types';
 import type { CurrentWeatherSnapshot, DailyWaterBalance } from '../services/weatherService';
-import { compute5DayDiseaseRadar, type RiskLevel } from '../utils/diseaseRisk';
+import { compute5DayDiseaseRadar, type DiseaseRiskItem, type RiskLevel } from '../utils/diseaseRisk';
+
+function getLocalizedDiseaseText(item: DiseaseRiskItem, d: FarmerDiseaseText): { title: string; tip: string } {
+  if (item.id === 'yellow_rust') {
+    return {
+      title: d.yellowRust,
+      tip: item.level === 'High' ? d.tipRustHigh : item.level === 'Moderate' ? d.tipRustMod : d.tipRustLow,
+    };
+  }
+  if (item.id === 'late_blight') {
+    return {
+      title: d.lateBlight,
+      tip: item.level === 'High' ? d.tipBlightHigh : item.level === 'Moderate' ? d.tipBlightMod : d.tipBlightLow,
+    };
+  }
+  if (item.id === 'paddy_blast') {
+    return {
+      title: d.paddyBlast,
+      tip: item.level === 'High' ? d.tipBlastHigh : item.level === 'Moderate' ? d.tipBlastMod : d.tipBlastLow,
+    };
+  }
+  return {
+    title: item.thermalKind === 'frost' ? d.frostAlert : item.thermalKind === 'heat' ? d.heatAlert : d.thermalOk,
+    tip: item.thermalKind === 'frost' ? d.tipFrost : item.thermalKind === 'heat' ? d.tipHeat : d.tipThermalOk,
+  };
+}
 
 interface DiseaseRiskPanelProps {
   mode: 'farmer' | 'scientist';
@@ -226,20 +253,9 @@ export default function DiseaseRiskPanel({
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {radar.items.map((item) => {
           const cls = levelClasses(item.level);
-          const title =
-            language === 'hi'
-              ? item.farmerTitleHi
-              : language === 'hinglish'
-                ? item.farmerTitleHinglish
-                : language === 'bi'
-                  ? `${item.nameEn} / ${item.farmerTitleHi}`
-                  : item.nameEn;
-          const tip =
-            language === 'hi'
-              ? item.preventiveFarmerHi
-              : language === 'hinglish'
-                ? item.preventiveFarmerHinglish
-                : item.preventiveFarmerEn;
+          const locDisease = getLocalizedDiseaseText(item, getFarmerUiPack(language).disease);
+          const title = locDisease.title;
+          const tip = locDisease.tip;
 
           return (
             <div key={item.id} className={`flex flex-col justify-between rounded-xl border p-4 ${cls.card}`}>

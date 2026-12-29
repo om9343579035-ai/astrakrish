@@ -358,7 +358,9 @@ STRICT SCIENTIST MODE RULES:
         )
     else:
         lang_rule = (
-            f"1. You MUST reply ONLY in {language}. Do NOT mix in other languages."
+            f"1. You MUST reply 100% strictly in {language} using its authentic native script "
+            f"(zero English sentence drift or untranslated paragraph headings). Keep only standard "
+            f"numerical values, chemical symbols/NPK ratios, and metric units (kg, ml, L, mm) clear."
         )
 
     data_attribution_rule = (

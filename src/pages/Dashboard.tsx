@@ -82,6 +82,7 @@ import {
   computeUsdaScsEffectiveRain,
 } from '../utils/agronomicPhysics';
 import { prepareTextForSpeech, speakChunksWithQueue } from '../utils/speechText';
+import { getFarmerUiPack } from '../i18n/farmer';
 import { compute5DayDiseaseRadar } from '../utils/diseaseRisk';
 import SatelliteMap from '../components/SatelliteMap';
 import type {
@@ -1475,7 +1476,7 @@ export default function Dashboard() {
                   className="no-print inline-flex items-center gap-1 rounded-full border border-[#0F2A4A]/25 bg-[#F8FAFC] px-2.5 py-1 text-[11px] font-bold text-[#0F2A4A] transition hover:bg-[#0F2A4A] hover:text-white dark:border-[#38BDF8]/30 dark:bg-[#0B1120] dark:text-[#38BDF8]"
                 >
                   <Printer className="h-3 w-3" />
-                  <span>Download Kisan Field Health Card (PDF)</span>
+                  <span>{getFarmerUiPack(language).pdf.passbookPrintBtn}</span>
                 </button>
               </div>
               <h1 className="text-2xl font-extrabold tracking-tight text-[#0F172A] dark:text-[#F1F5F9]">
@@ -1849,7 +1850,7 @@ export default function Dashboard() {
                         </div>
                         <div className="rounded-lg bg-[#FFFFFF] p-1.5 dark:bg-[#111827]">
                           <b className="block text-xs text-[#0369A1] dark:text-[#7DD3FC]">{measuredGuntha}</b>
-                          Guntha
+                          {getFarmerUiPack(language).pdf.guntha}
                         </div>
                         <div className="col-span-2 rounded-lg bg-[#FFFFFF] p-1.5 sm:col-span-2 dark:bg-[#111827]">
                           <b className="block text-xs text-[#D97706] dark:text-[#FBBF24]">{measuredDismil}</b>

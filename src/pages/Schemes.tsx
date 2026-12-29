@@ -24,6 +24,7 @@ import {
 import { useActiveLocation } from '../context/LocationContext';
 import { useAppMode } from '../context/ModeContext';
 import { useLanguage } from '../context/LanguageContext';
+import { getFarmerUiPack } from '../i18n/farmer';
 import { Link } from 'react-router-dom';
 import { fetch8DayWaterBalance, type IrrigationSummary } from '../services/weatherService';
 import CarbonCreditEstimator from '../components/CarbonCreditEstimator';
@@ -129,6 +130,7 @@ export default function Schemes() {
   const { location } = useActiveLocation();
   const { isScientist, setMode } = useAppMode();
   const { language, t } = useLanguage();
+  const sf = getFarmerUiPack(language).schemes;
   const showHi = language === 'hi' || language === 'bi';
   const [tab, setTab] = useState<SchemeTab>('pmfby');
   const [kvkStateFilter, setKvkStateFilter] = useState<string>(() => {
@@ -425,23 +427,22 @@ export default function Schemes() {
           <div className="no-print space-y-4 lg:col-span-5">
             <div className="rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-5 shadow-sm dark:border-[#1E293B] dark:bg-[#111827]">
               <h2 className="text-base font-extrabold text-[#0F2A4A] dark:text-[#38BDF8]">
-                72-Hour Crop Loss Evidence Builder
+                {sf.pmfbyBuilderTitle}
               </h2>
               <p className="mt-1 text-xs text-[#475569] dark:text-[#94A3B8]">
-                Prepare a geo-tagged PDF evidence sheet before uploading your official claim on{' '}
-                <b>pmfby.gov.in</b> within 72 hours of crop damage.
+                {sf.pmfbyBuilderSub}
               </p>
 
               <div className="mt-4 space-y-3 text-xs">
                 <label className="block">
                   <span className="mb-1 block font-semibold text-[#0F172A] dark:text-[#E2E8F0]">
-                    Farmer Name {showHi ? '(किसान का नाम)' : ''}
+                    {sf.farmerNameLabel}
                   </span>
                   <input
                     type="text"
                     value={farmerName}
                     onChange={(e) => setFarmerName(e.target.value)}
-                    placeholder="e.g., Ramesh Kumar Patel"
+                    placeholder={sf.farmerNamePlaceholder}
                     className="w-full rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] px-3 py-2 text-sm text-[#0F172A] focus:border-[#15803D] focus:outline-none dark:border-[#334155] dark:bg-[#0B1120] dark:text-[#F1F5F9]"
                   />
                 </label>
@@ -449,7 +450,7 @@ export default function Schemes() {
                 <div className="grid grid-cols-2 gap-2.5">
                   <label className="block">
                     <span className="mb-1 block font-semibold text-[#0F172A] dark:text-[#E2E8F0]">
-                      Crop {showHi ? '(फ़सल)' : ''}
+                      {sf.cropLabel}
                     </span>
                     <input
                       type="text"
@@ -460,7 +461,7 @@ export default function Schemes() {
                   </label>
                   <label className="block">
                     <span className="mb-1 block font-semibold text-[#0F172A] dark:text-[#E2E8F0]">
-                      Affected Area {showHi ? '(क्षेत्रफल)' : ''}
+                      {sf.areaLabel}
                     </span>
                     <div className="flex gap-1">
                       <input
@@ -485,7 +486,7 @@ export default function Schemes() {
 
                 <label className="block">
                   <span className="mb-1 block font-semibold text-[#0F172A] dark:text-[#E2E8F0]">
-                    Damage Cause {showHi ? '(नुक़सान का कारण)' : ''}
+                    {sf.damageCauseLabel}
                   </span>
                   <select
                     value={damageCause}
@@ -606,10 +607,10 @@ export default function Schemes() {
               <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E2E8F0] pb-4 dark:border-[#1E293B]">
                 <div>
                   <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#15803D] dark:text-[#22C55E]">
-                    ASTRAKRISH Evidence Sheet (Preparation Aid)
+                    {sf.pmfbyReportSub}
                   </span>
                   <h2 className="mt-0.5 text-lg font-extrabold text-[#0F2A4A] dark:text-[#F1F5F9]">
-                    Crop Loss Evidence Report — PMFBY Support
+                    {sf.pmfbyReportTitle}
                   </h2>
                   <p className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
                     Generated: {reportTimestamp}
@@ -639,7 +640,7 @@ export default function Schemes() {
                   </p>
                 </div>
                 <div className="rounded-xl bg-[#F8FAFC] p-3 dark:bg-[#0B1120]">
-                  <p className="text-[10px] font-semibold text-[#475569] dark:text-[#94A3B8]">Damage Cause</p>
+                  <p className="text-[10px] font-semibold text-[#475569] dark:text-[#94A3B8]">{sf.damageCauseLabel}</p>
                   <p className="font-bold text-[#D97706] dark:text-[#FBBF24]">{damageCause}</p>
                 </div>
                 <div className="rounded-xl bg-[#F8FAFC] p-3 dark:bg-[#0B1120]">
@@ -777,10 +778,10 @@ export default function Schemes() {
           <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#15803D]/30 bg-[#F0FDF4] p-5 dark:border-[#22C55E]/35 dark:bg-[#052E16]/45">
             <div>
               <h3 className="text-base font-extrabold text-[#15803D] dark:text-[#86EFAC]">
-                Kisan Call Centre (Toll-Free 24×7)
+                {sf.kccTitle}
               </h3>
               <p className="mt-1 text-xs text-[#0F172A] dark:text-[#E2E8F0]">
-                Speak free with agricultural experts in your local language across India.
+                {sf.kccSub}
               </p>
             </div>
             <a
@@ -788,7 +789,7 @@ export default function Schemes() {
               className="inline-flex items-center gap-2 rounded-xl bg-[#15803D] px-5 py-3 text-sm font-extrabold text-white shadow-sm hover:bg-[#166534] dark:bg-[#22C55E] dark:text-[#0B1120]"
             >
               <Phone className="h-4 w-4" />
-              Call 1800-180-1551
+              {sf.kccCallBtn}
             </a>
           </div>
 
@@ -797,20 +798,10 @@ export default function Schemes() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h3 className="text-base font-extrabold text-[#0F2A4A] dark:text-[#38BDF8]">
-                  {language === 'hi'
-                    ? 'इन-ऐप ICAR KVK निर्देशिका (भारत)'
-                    : language === 'hinglish'
-                      ? 'In-App ICAR KVK Directory (Apne Zile ka KVK)'
-                      : language === 'bi'
-                        ? 'ICAR KVK Directory / कृषि विज्ञान केंद्र निर्देशिका'
-                        : 'In-App ICAR KVK Directory (India)'}
+                  {sf.kvkDirTitle}
                 </h3>
                 <p className="mt-0.5 text-xs text-[#475569] dark:text-[#94A3B8]">
-                  {language === 'hi'
-                    ? `11 प्रमुख कृषि राज्यों के जिला कृषि विज्ञान केंद्र — ${location.name} से लाइव GPS नेविगेशन।`
-                    : language === 'hinglish'
-                      ? `11 pramukh rajyon ke KVK kendra — ${location.name} se 1-tap Google Maps rasta.`
-                      : `Find district Krishi Vigyan Kendra centres across 11 major agricultural states with 1-tap Google Maps navigation from ${location.name}.`}
+                  {sf.kvkDirSub}
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
@@ -821,7 +812,7 @@ export default function Schemes() {
                   className="inline-flex items-center gap-1.5 rounded-xl bg-[#15803D] px-3 py-2 text-xs font-extrabold text-white shadow-sm hover:bg-[#166534] dark:bg-[#22C55E] dark:text-[#0B1120]"
                 >
                   <MapPin className="h-3.5 w-3.5" />
-                  <span>Navigate to True Nearest KVK (Live GPS)</span>
+                  <span>{sf.nearestKvkGpsBtn}</span>
                 </a>
                 <select
                   aria-label="Filter KVK by state"
@@ -841,7 +832,7 @@ export default function Schemes() {
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1.5 rounded-xl border border-[#0F2A4A]/25 bg-[#F8FAFC] px-3 py-2 text-xs font-bold text-[#0F2A4A] hover:bg-[#0F2A4A] hover:text-white dark:border-[#38BDF8]/30 dark:bg-[#0B1120] dark:text-[#38BDF8]"
                 >
-                  <span>Official ICAR Portal</span>
+                  <span>{sf.officialIcarBtn}</span>
                   <ExternalLink className="h-3.5 w-3.5" />
                 </a>
               </div>
@@ -880,7 +871,7 @@ export default function Schemes() {
                       className="inline-flex items-center gap-1 rounded-lg bg-[#15803D] px-2.5 py-1.5 text-[10px] font-bold text-white hover:bg-[#166534] dark:bg-[#22C55E] dark:text-[#0B1120]"
                     >
                       <MapPin className="h-3 w-3" />
-                      Navigate Nearest KVK
+                      {sf.navigateKvkBtn}
                     </a>
                   </div>
                 </div>
@@ -935,7 +926,7 @@ export default function Schemes() {
               <div className="mt-4 grid grid-cols-2 gap-2.5 text-xs">
                 <div className="rounded-xl bg-white/70 p-2.5 text-[#0F172A] dark:bg-black/25 dark:text-[#F1F5F9]">
                   <span className="flex items-center gap-1 font-semibold">
-                    <Wind className="h-3.5 w-3.5" /> Wind Speed
+                    <Wind className="h-3.5 w-3.5" /> {sf.windSpeedLabel}
                   </span>
                   <p className="mt-0.5 text-lg font-extrabold">
                     {weather ? `${weather.current.windKmh} km/h` : '—'}
@@ -943,7 +934,7 @@ export default function Schemes() {
                 </div>
                 <div className="rounded-xl bg-white/70 p-2.5 text-[#0F172A] dark:bg-black/25 dark:text-[#F1F5F9]">
                   <span className="flex items-center gap-1 font-semibold">
-                    <CloudRain className="h-3.5 w-3.5" /> 48h Rain Prob.
+                    <CloudRain className="h-3.5 w-3.5" /> {sf.rainProbLabel}
                   </span>
                   <p className="mt-0.5 text-lg font-extrabold">
                     {weather ? `${weather.next48hRainProb}%` : '—'}
@@ -960,8 +951,7 @@ export default function Schemes() {
               {t('fertCalcTitle')}
             </h2>
             <p className="mt-1 text-xs text-[#475569] dark:text-[#94A3B8]">
-              Exact Urea (45 kg bags), DAP (50 kg bags), MOP (50 kg bags), seed rate, and estimated
-              fertilizer cost.
+              {sf.calcSub}
             </p>
 
             <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3 text-xs">
@@ -1004,7 +994,7 @@ export default function Schemes() {
 
               <label className="block">
                 <span className="mb-1 block font-semibold text-[#0F172A] dark:text-[#E2E8F0]">
-                  Unit {showHi ? '(इकाई)' : ''}
+                  {sf.unitLabel}
                 </span>
                 <select
                   value={calcUnit}
@@ -1020,7 +1010,7 @@ export default function Schemes() {
 
             <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
               <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 text-center dark:border-[#1E293B] dark:bg-[#0B1120]">
-                <p className="text-[11px] font-bold text-[#475569] dark:text-[#94A3B8]">Urea (45 kg)</p>
+                <p className="text-[11px] font-bold text-[#475569] dark:text-[#94A3B8]">{sf.ureaLabel}</p>
                 <p className="mt-1 text-xl font-extrabold text-[#0F2A4A] dark:text-[#38BDF8]">
                   {calcResult.ureaKg} kg
                 </p>
@@ -1029,7 +1019,7 @@ export default function Schemes() {
                 </p>
               </div>
               <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 text-center dark:border-[#1E293B] dark:bg-[#0B1120]">
-                <p className="text-[11px] font-bold text-[#475569] dark:text-[#94A3B8]">DAP (50 kg)</p>
+                <p className="text-[11px] font-bold text-[#475569] dark:text-[#94A3B8]">{sf.dapLabel}</p>
                 <p className="mt-1 text-xl font-extrabold text-[#0F2A4A] dark:text-[#38BDF8]">
                   {calcResult.dapKg} kg
                 </p>
@@ -1038,7 +1028,7 @@ export default function Schemes() {
                 </p>
               </div>
               <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 text-center dark:border-[#1E293B] dark:bg-[#0B1120]">
-                <p className="text-[11px] font-bold text-[#475569] dark:text-[#94A3B8]">MOP (50 kg)</p>
+                <p className="text-[11px] font-bold text-[#475569] dark:text-[#94A3B8]">{sf.mopLabel}</p>
                 <p className="mt-1 text-xl font-extrabold text-[#0F2A4A] dark:text-[#38BDF8]">
                   {calcResult.mopKg} kg
                 </p>
@@ -1047,7 +1037,7 @@ export default function Schemes() {
                 </p>
               </div>
               <div className="rounded-xl border border-[#15803D]/30 bg-[#F0FDF4] p-3.5 text-center dark:border-[#22C55E]/35 dark:bg-[#052E16]/45">
-                <p className="text-[11px] font-bold text-[#15803D] dark:text-[#86EFAC]">Seed Needed</p>
+                <p className="text-[11px] font-bold text-[#15803D] dark:text-[#86EFAC]">{sf.seedNeededLabel}</p>
                 <p className="mt-1 text-xl font-extrabold text-[#0F172A] dark:text-[#F1F5F9]">
                   {calcResult.seedKg} kg
                 </p>
@@ -1107,13 +1097,13 @@ export default function Schemes() {
             <table className="w-full text-left text-xs">
               <thead className="border-b border-[#E2E8F0] text-[#475569] dark:border-[#1E293B] dark:text-[#94A3B8]">
                 <tr>
-                  <th className="py-2.5 pr-3 font-semibold">Crop</th>
+                  <th className="py-2.5 pr-3 font-semibold">{sf.mspColCrop}</th>
                   <th className="px-3 py-2.5 font-semibold">Season</th>
-                  <th className="px-3 py-2.5 font-semibold">Govt MSP / Market Ref (₹/qtl)</th>
+                  <th className="px-3 py-2.5 font-semibold">{sf.mspColPrice}</th>
                   <th className="px-3 py-2.5 font-semibold">Avg Yield / Acre</th>
                   <th className="px-3 py-2.5 font-semibold">Est. Revenue</th>
                   <th className="px-3 py-2.5 font-semibold">Est. Input Cost</th>
-                  <th className="py-2.5 pl-3 font-semibold">Projected Net Profit</th>
+                  <th className="py-2.5 pl-3 font-semibold">{sf.estProfitLabel}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E2E8F0] dark:divide-[#1E293B]">
@@ -1136,7 +1126,7 @@ export default function Schemes() {
                         ₹{c.mspPerQtl.toLocaleString('en-IN')}
                         {c.isMarketRef && (
                           <span className="ml-1 text-[10px] font-semibold text-[#B45309] dark:text-[#FCD34D]">
-                            (Mandi Ref)
+                            ({sf.mandiRefTag})
                           </span>
                         )}
                       </td>
