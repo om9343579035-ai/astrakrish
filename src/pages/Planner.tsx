@@ -27,12 +27,17 @@ import {
 import { useAppMode } from '../context/ModeContext';
 import { useActiveLocation } from '../context/LocationContext';
 import { useLanguage } from '../context/LanguageContext';
+import { getLocalizedCrop, getPlannerUiPack } from '../i18n/crops';
 
 export default function Planner() {
   const { isFarmer } = useAppMode();
   const { location } = useActiveLocation();
   const { language, t } = useLanguage();
   const navigate = useNavigate();
+
+  // Keep Scientist Mode strictly Technical English while Farmer Mode uses full 10-language i18n
+  const uiLang = isFarmer ? language : 'en';
+  const ui = getPlannerUiPack(uiLang);
 
   const initialState = INDIAN_STATES.includes(location.state) ? location.state : 'All India';
 
@@ -77,6 +82,8 @@ export default function Planner() {
     setIrrigationFilter('All');
   };
 
+  const localizedState = ui.states[location.state] ?? location.state;
+
   return (
     <div className="mx-auto max-w-7xl space-y-6 px-4 py-6">
       {/* Header */}
@@ -89,7 +96,7 @@ export default function Planner() {
             </span>
             <span className="inline-flex items-center gap-1 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1 text-[11px] font-semibold text-[#0F2A4A] dark:border-[#1E293B] dark:bg-[#0B1120] dark:text-[#38BDF8]">
               <MapPin className="h-3 w-3 text-[#15803D] dark:text-[#22C55E]" />
-              {location.name} ({location.state})
+              {location.name} ({localizedState})
             </span>
           </div>
           <h1 className="mt-2.5 text-2xl font-extrabold tracking-tight text-[#0F172A] dark:text-[#F1F5F9]">
@@ -110,40 +117,110 @@ export default function Planner() {
         </button>
       </div>
 
-      {/* Filters Panel */}
+      {/* Filters Panel (canonical English values, 100% localized display labels) */}
       <div className="rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-5 shadow-sm dark:border-[#1E293B] dark:bg-[#111827]">
         <div className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#0F2A4A] dark:text-[#38BDF8]">
           <Filter className="h-3.5 w-3.5" />
-          <span>{t('filterHeading')}</span>
+          <span>{ui.filterHeading}</span>
         </div>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
-          {[
-            { label: t('filterState'), value: stateFilter, onChange: setStateFilter, options: INDIAN_STATES },
-            { label: t('filterCategory'), value: categoryFilter, onChange: (v: string) => setCategoryFilter(v as CropCategory | 'All'), options: ['All', ...CROP_CATEGORIES] },
-            { label: t('filterSeason'), value: seasonFilter, onChange: (v: string) => setSeasonFilter(v as CropSeason | 'All'), options: ['All', ...CROP_SEASONS] },
-            { label: t('filterSoil'), value: soilFilter, onChange: (v: string) => setSoilFilter(v as SoilType | 'All'), options: ['All', ...SOIL_TYPES] },
-            { label: t('filterIrrigation'), value: irrigationFilter, onChange: (v: string) => setIrrigationFilter(v as IrrigationSource | 'All'), options: ['All', ...IRRIGATION_SOURCES] },
-          ].map((ctrl) => (
-            <label key={ctrl.label} className="block text-xs">
-              <span className="mb-1 block font-semibold text-[#475569] dark:text-[#94A3B8]">
-                {ctrl.label}
-              </span>
-              <select
-                value={ctrl.value}
-                onChange={(e) => ctrl.onChange(e.target.value)}
-                className="w-full rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] px-3 py-2 font-semibold text-[#0F172A] focus:border-[#15803D] focus:outline-none dark:border-[#334155] dark:bg-[#0B1120] dark:text-[#F1F5F9]"
-              >
-                {ctrl.options.map((opt) => (
-                  <option key={opt} value={opt}>
-                    {opt === 'All' ? `All ${ctrl.label}` : opt}
-                  </option>
-                ))}
-              </select>
-            </label>
-          ))}
+          {/* 1. State / Agro-Zone */}
+          <label className="block text-xs">
+            <span className="mb-1 block font-semibold text-[#475569] dark:text-[#94A3B8]">
+              {ui.filterState}
+            </span>
+            <select
+              value={stateFilter}
+              onChange={(e) => setStateFilter(e.target.value)}
+              className="w-full rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] px-3 py-2 font-semibold text-[#0F172A] focus:border-[#15803D] focus:outline-none dark:border-[#334155] dark:bg-[#0B1120] dark:text-[#F1F5F9]"
+            >
+              {INDIAN_STATES.map((opt) => (
+                <option key={opt} value={opt}>
+                  {opt === 'All India' ? ui.allStatesOption : (ui.states[opt] ?? opt)}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          {/* 2. Crop Category */}
+          <label className="block text-xs">
+            <span className="mb-1 block font-semibold text-[#475569] dark:text-[#94A3B8]">
+              {ui.filterCategory}
+            </span>
+            <select
+              value={categoryFilter}
+              onChange={(e) => setCategoryFilter(e.target.value as CropCategory | 'All')}
+              className="w-full rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] px-3 py-2 font-semibold text-[#0F172A] focus:border-[#15803D] focus:outline-none dark:border-[#334155] dark:bg-[#0B1120] dark:text-[#F1F5F9]"
+            >
+              <option value="All">{ui.allCategoriesOption}</option>
+              {CROP_CATEGORIES.map((cat) => (
+                <option key={cat} value={cat}>
+                  {ui.categories[cat]}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          {/* 3. Season */}
+          <label className="block text-xs">
+            <span className="mb-1 block font-semibold text-[#475569] dark:text-[#94A3B8]">
+              {ui.filterSeason}
+            </span>
+            <select
+              value={seasonFilter}
+              onChange={(e) => setSeasonFilter(e.target.value as CropSeason | 'All')}
+              className="w-full rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] px-3 py-2 font-semibold text-[#0F172A] focus:border-[#15803D] focus:outline-none dark:border-[#334155] dark:bg-[#0B1120] dark:text-[#F1F5F9]"
+            >
+              <option value="All">{ui.allSeasonsOption}</option>
+              {CROP_SEASONS.map((s) => (
+                <option key={s} value={s}>
+                  {ui.seasons[s]}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          {/* 4. Soil Type */}
+          <label className="block text-xs">
+            <span className="mb-1 block font-semibold text-[#475569] dark:text-[#94A3B8]">
+              {ui.filterSoil}
+            </span>
+            <select
+              value={soilFilter}
+              onChange={(e) => setSoilFilter(e.target.value as SoilType | 'All')}
+              className="w-full rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] px-3 py-2 font-semibold text-[#0F172A] focus:border-[#15803D] focus:outline-none dark:border-[#334155] dark:bg-[#0B1120] dark:text-[#F1F5F9]"
+            >
+              <option value="All">{ui.allSoilsOption}</option>
+              {SOIL_TYPES.map((soil) => (
+                <option key={soil} value={soil}>
+                  {ui.soils[soil]}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          {/* 5. Irrigation Source */}
+          <label className="block text-xs">
+            <span className="mb-1 block font-semibold text-[#475569] dark:text-[#94A3B8]">
+              {ui.filterIrrigation}
+            </span>
+            <select
+              value={irrigationFilter}
+              onChange={(e) => setIrrigationFilter(e.target.value as IrrigationSource | 'All')}
+              className="w-full rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] px-3 py-2 font-semibold text-[#0F172A] focus:border-[#15803D] focus:outline-none dark:border-[#334155] dark:bg-[#0B1120] dark:text-[#F1F5F9]"
+            >
+              <option value="All">{ui.allIrrigationOption}</option>
+              {IRRIGATION_SOURCES.map((src) => (
+                <option key={src} value={src}>
+                  {ui.irrigationSources[src]}
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
 
+        {/* Category Filter Pills */}
         <div className="mt-4 flex flex-wrap gap-1.5">
           <button
             type="button"
@@ -154,7 +231,7 @@ export default function Planner() {
                 : 'border-[#E2E8F0] bg-[#F8FAFC] text-[#475569] dark:border-[#1E293B] dark:bg-[#0B1120] dark:text-[#CBD5E1]'
             }`}
           >
-            All ({CROP_CATALOG.length})
+            {ui.allLabel} ({CROP_CATALOG.length})
           </button>
           {CROP_CATEGORIES.map((cat) => {
             const count = CROP_CATALOG.filter((c) => c.category === cat).length;
@@ -169,7 +246,7 @@ export default function Planner() {
                     : 'border-[#E2E8F0] bg-[#F8FAFC] text-[#475569] dark:border-[#1E293B] dark:bg-[#0B1120] dark:text-[#CBD5E1]'
                 }`}
               >
-                {cat} ({count})
+                {ui.categories[cat]} ({count})
               </button>
             );
           })}
@@ -179,6 +256,7 @@ export default function Planner() {
       {/* Recommendation Cards Grid */}
       <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
         {rankedCrops.map(({ crop, suitability }) => {
+          const localized = getLocalizedCrop(crop, uiLang);
           const scoreBadge =
             suitability >= 82
               ? 'border-[#15803D]/30 bg-[#F0FDF4] text-[#15803D] dark:border-[#22C55E]/40 dark:bg-[#052E16]/60 dark:text-[#86EFAC]'
@@ -195,54 +273,50 @@ export default function Planner() {
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <span className="text-[10px] font-bold uppercase tracking-wider text-[#0F2A4A] dark:text-[#38BDF8]">
-                      {crop.category} • {crop.seasons.join(' / ')}
+                      {ui.categories[crop.category]} •{' '}
+                      {crop.seasons.map((s) => ui.seasons[s]).join(' / ')}
                     </span>
                     <h2 className="mt-0.5 text-lg font-extrabold text-[#0F172A] dark:text-[#F1F5F9]">
-                      {language === 'hi' ? crop.hindiName : crop.name}{' '}
-                      {language === 'bi' && (
-                        <span className="text-sm font-semibold text-[#475569] dark:text-[#94A3B8]">
-                          ({crop.hindiName})
-                        </span>
-                      )}
+                      {localized.name}
                     </h2>
                   </div>
                   <span className={`shrink-0 rounded-full border px-2.5 py-1 text-xs font-extrabold ${scoreBadge}`}>
-                    {suitability}% {t('matchLabel')}
+                    {suitability}% {ui.matchLabel}
                   </span>
                 </div>
 
                 <div className="grid grid-cols-3 gap-2 text-center text-[11px]">
                   <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-2 dark:border-[#1E293B] dark:bg-[#0B1120]">
                     <CalendarRange className="mx-auto h-3.5 w-3.5 text-[#0F2A4A] dark:text-[#38BDF8]" />
-                    <p className="mt-1 font-semibold text-[#475569] dark:text-[#94A3B8]">{t('sowingLabel')}</p>
+                    <p className="mt-1 font-semibold text-[#475569] dark:text-[#94A3B8]">{ui.sowingLabel}</p>
                     <p className="mt-0.5 font-bold leading-tight text-[#0F172A] dark:text-[#F1F5F9]">
-                      {crop.sowingWindow}
+                      {localized.sowingWindow}
                     </p>
                   </div>
                   <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-2 dark:border-[#1E293B] dark:bg-[#0B1120]">
                     <Droplets className="mx-auto h-3.5 w-3.5 text-[#0284C7] dark:text-[#38BDF8]" />
-                    <p className="mt-1 font-semibold text-[#475569] dark:text-[#94A3B8]">{t('waterLabel')}</p>
+                    <p className="mt-1 font-semibold text-[#475569] dark:text-[#94A3B8]">{ui.waterLabel}</p>
                     <p className="mt-0.5 font-bold leading-tight text-[#0F172A] dark:text-[#F1F5F9]">
-                      {crop.waterRequirementMm}
+                      {localized.waterNeed}
                     </p>
                   </div>
                   <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-2 dark:border-[#1E293B] dark:bg-[#0B1120]">
                     <Clock className="mx-auto h-3.5 w-3.5 text-[#15803D] dark:text-[#22C55E]" />
-                    <p className="mt-1 font-semibold text-[#475569] dark:text-[#94A3B8]">{t('durationLabel')}</p>
+                    <p className="mt-1 font-semibold text-[#475569] dark:text-[#94A3B8]">{ui.durationLabel}</p>
                     <p className="mt-0.5 font-bold leading-tight text-[#0F172A] dark:text-[#F1F5F9]">
-                      {crop.harvestDurationDays}
+                      {localized.duration}
                     </p>
                   </div>
                 </div>
 
                 <div className="space-y-2 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3 text-xs dark:border-[#1E293B] dark:bg-[#0B1120]">
                   <p className="leading-relaxed text-[#0F172A] dark:text-[#E2E8F0]">
-                    <span className="font-bold text-[#0F2A4A] dark:text-[#38BDF8]">{t('irrigationLabel')}: </span>
-                    {crop.stageIrrigationGuide}
+                    <span className="font-bold text-[#0F2A4A] dark:text-[#38BDF8]">{ui.irrigationLabel}: </span>
+                    {localized.irrigationGuide}
                   </p>
                   <p className="border-t border-[#E2E8F0] pt-2 leading-relaxed text-[#0F172A] dark:border-[#1E293B] dark:text-[#E2E8F0]">
-                    <span className="font-bold text-[#15803D] dark:text-[#22C55E]">{t('npkLabel')}: </span>
-                    {crop.npkGuide}
+                    <span className="font-bold text-[#15803D] dark:text-[#22C55E]">{ui.npkLabel}: </span>
+                    {localized.npkGuide}
                   </p>
                 </div>
 
@@ -250,16 +324,11 @@ export default function Planner() {
                   <div className="rounded-xl border border-[#15803D]/25 bg-[#F0FDF4] p-3 text-xs dark:border-[#22C55E]/30 dark:bg-[#052E16]/45">
                     <p className="flex items-center gap-1.5 font-bold text-[#15803D] dark:text-[#22C55E]">
                       <Sprout className="h-3.5 w-3.5" />
-                      {t('practicalTipLabel')}
+                      {ui.farmerTipTitle}
                     </p>
-                    <p className="mt-1 leading-relaxed text-[#0F172A] dark:text-[#E2E8F0]">
-                      {language === 'hi' ? crop.farmerTipHi : crop.farmerTipEn}
+                    <p className="mt-1 whitespace-pre-line leading-relaxed text-[#0F172A] dark:text-[#E2E8F0]">
+                      {localized.farmerTip}
                     </p>
-                    {language === 'bi' && (
-                      <p className="mt-1.5 border-t border-[#15803D]/15 pt-1.5 font-medium leading-relaxed text-[#0F172A] dark:border-[#22C55E]/20 dark:text-[#E2E8F0]">
-                        {crop.farmerTipHi}
-                      </p>
-                    )}
                   </div>
                 ) : (
                   <div className="rounded-xl border border-[#0F2A4A]/20 bg-[#FFFFFF] p-3 text-xs dark:border-[#38BDF8]/30 dark:bg-[#0B1120]">
@@ -299,7 +368,7 @@ export default function Planner() {
               >
                 <Stethoscope className="h-3.5 w-3.5" />
                 {isFarmer
-                  ? `${t('askDoctorAboutCrop')} ${crop.name}`
+                  ? `${ui.askDoctorPrefix} ${localized.name}`
                   : `Ask EO Copilot about ${crop.name}`}
               </button>
             </article>
