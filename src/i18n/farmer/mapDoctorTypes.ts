@@ -51,6 +51,8 @@ export interface FarmerMapUiText {
   kisanMapLabel: string;
   khasraCardTitle: string;
   khasraPortalLabel: string;
+  nationalLandPortalName: string;
+  nationalRecordTerm: string;
   khasraInputPlaceholder: string;
   locateVillageBtn: string;
   markFieldBtn: string;

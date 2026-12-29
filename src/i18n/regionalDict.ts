@@ -121,6 +121,7 @@ export const MR_DICT: TranslationDict = {
   pinMyFarm: 'माझे शेत पिन करा',
   pinnedMyFarm: 'पिन केलेले शेत',
   plannerTag: 'सर्व-हंगाम पीक नियोजन',
+  searchVillagePlaceholder: 'गाव, तालुका, शहर किंवा पिनकोड शोधा…',
 };
 
 export const PA_DICT: TranslationDict = {
@@ -237,6 +238,7 @@ export const PA_DICT: TranslationDict = {
   pinMyFarm: 'ਮੇਰਾ ਖੇਤ ਪਿੰਨ ਕਰੋ',
   pinnedMyFarm: 'ਪਿੰਨ ਕੀਤਾ ਖੇਤ',
   plannerTag: 'ਸਾਰੇ ਮੌਸਮਾਂ ਦੀ ਫ਼ਸਲ ਯੋਜਨਾ',
+  searchVillagePlaceholder: 'ਪਿੰਡ, ਤਹਿਸੀਲ, ਸ਼ਹਿਰ ਜਾਂ ਪਿੰਨਕੋਡ ਲੱਭੋ…',
 };
 
 export const TA_DICT: TranslationDict = {
@@ -353,6 +355,7 @@ export const TA_DICT: TranslationDict = {
   pinMyFarm: 'என் வயலைப் பின் செய்',
   pinnedMyFarm: 'பின் செய்த வயல்',
   plannerTag: 'அனைத்து பருவ பயிர் திட்டம்',
+  searchVillagePlaceholder: 'கிராமம், நகரம் அல்லது அஞ்சல் குறியீடு தேடவும்…',
 };
 
 export const TE_DICT: TranslationDict = {
@@ -469,6 +472,7 @@ export const TE_DICT: TranslationDict = {
   pinMyFarm: 'నా పొలాన్ని పిన్ చేయండి',
   pinnedMyFarm: 'పిన్ చేసిన పొలం',
   plannerTag: 'అన్ని సీజన్ల పంట ప్రణాళిక',
+  searchVillagePlaceholder: 'గ్రామం, పట్టణం లేదా పిన్‌కోడ్ వెతకండి…',
 };
 
 export const BN_DICT: TranslationDict = {
@@ -585,6 +589,7 @@ export const BN_DICT: TranslationDict = {
   pinMyFarm: 'আমার জমি পিন করুন',
   pinnedMyFarm: 'পিন করা জমি',
   plannerTag: 'সকল মৌসুমের ফসল পরিকল্পনা',
+  searchVillagePlaceholder: 'গ্রাম, শহর বা পিনকোড খুঁজুন…',
 };
 
 export const GU_DICT: TranslationDict = {
@@ -701,4 +706,5 @@ export const GU_DICT: TranslationDict = {
   pinMyFarm: 'મારું ખેતર પિન કરો',
   pinnedMyFarm: 'પિન કરેલું ખેતર',
   plannerTag: 'તમામ ઋતુ પાક આયોજન',
+  searchVillagePlaceholder: 'ગામ, તાલુકો, શહેર અથવા પિનકોડ શોધો…',
 };

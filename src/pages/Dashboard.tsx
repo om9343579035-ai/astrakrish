@@ -1814,7 +1814,16 @@ export default function Dashboard() {
               </h2>
               <p className="mt-1 text-[11px] text-[#475569] dark:text-[#94A3B8]">
                 {farmerMapUi.khasraPortalLabel}{' '}
-                <b className="text-[#0F2A4A] dark:text-[#38BDF8]">{matchedBhulekh.portalName}</b> ({matchedBhulekh.recordTerm})
+                <b className="text-[#0F2A4A] dark:text-[#38BDF8]">
+                  {matchedBhulekh.state === 'All India'
+                    ? farmerMapUi.nationalLandPortalName
+                    : matchedBhulekh.portalName}
+                </b>{' '}
+                (
+                {matchedBhulekh.state === 'All India'
+                  ? farmerMapUi.nationalRecordTerm
+                  : matchedBhulekh.recordTerm}
+                )
               </p>
 
               <div className="mt-3 space-y-2.5 text-xs">
