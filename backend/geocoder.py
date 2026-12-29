@@ -9,9 +9,18 @@ import asyncio
 import math
 import re
 import time
+import unicodedata
 from typing import Any, Dict, List, Optional, Tuple
 
 import httpx
+
+
+def _clean_latin_diacritics(text: str) -> str:
+    """Normalize Latin macrons/accents (e.g. 'Sītāmarhi' -> 'Sitamarhi') without touching Indic scripts."""
+    if not text or re.search(r"[\u0900-\u0D7F]", text):
+        return text
+    decomposed = unicodedata.normalize("NFKD", text)
+    return "".join(ch for ch in decomposed if unicodedata.category(ch) != "Mn")
 
 USER_AGENT = "ASTRAKRISH-EO-Platform/1.0"
 CACHE_TTL_SECONDS = 30 * 60  # 30 minutes
@@ -121,9 +130,9 @@ async def _fetch_open_meteo(client: httpx.AsyncClient, query: str) -> List[Dict[
         for item in raw_results:
             if str(item.get("country_code") or "").upper() != "IN":
                 continue
-            name = str(item.get("name") or "").strip()
-            state = str(item.get("admin1") or "India").strip()
-            district = str(item.get("admin2") or item.get("admin3") or "").strip()
+            name = _clean_latin_diacritics(str(item.get("name") or "").strip())
+            state = _clean_latin_diacritics(str(item.get("admin1") or "India").strip())
+            district = _clean_latin_diacritics(str(item.get("admin2") or item.get("admin3") or "").strip())
             lat = float(item["latitude"])
             lng = float(item["longitude"])
             display_parts = [p for p in [name, district, state, "India"] if p]
