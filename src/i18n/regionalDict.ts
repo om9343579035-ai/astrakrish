@@ -118,6 +118,9 @@ export const MR_DICT: TranslationDict = {
   bigha: 'बिघा',
   dismil: 'डिसमिल',
   copiedLabel: 'कॉपी झाले',
+  pinMyFarm: 'माझे शेत पिन करा',
+  pinnedMyFarm: 'पिन केलेले शेत',
+  plannerTag: 'सर्व-हंगाम पीक नियोजन',
 };
 
 export const PA_DICT: TranslationDict = {
@@ -231,6 +234,9 @@ export const PA_DICT: TranslationDict = {
   bigha: 'ਬੀਘਾ',
   dismil: 'ਡਿਸਮਿਲ',
   copiedLabel: 'ਕਾਪੀ ਹੋਇਆ',
+  pinMyFarm: 'ਮੇਰਾ ਖੇਤ ਪਿੰਨ ਕਰੋ',
+  pinnedMyFarm: 'ਪਿੰਨ ਕੀਤਾ ਖੇਤ',
+  plannerTag: 'ਸਾਰੇ ਮੌਸਮਾਂ ਦੀ ਫ਼ਸਲ ਯੋਜਨਾ',
 };
 
 export const TA_DICT: TranslationDict = {
@@ -344,6 +350,9 @@ export const TA_DICT: TranslationDict = {
   bigha: 'பீகா',
   dismil: 'டிஸ்மில்',
   copiedLabel: 'நகலெடுக்கப்பட்டது',
+  pinMyFarm: 'என் வயலைப் பின் செய்',
+  pinnedMyFarm: 'பின் செய்த வயல்',
+  plannerTag: 'அனைத்து பருவ பயிர் திட்டம்',
 };
 
 export const TE_DICT: TranslationDict = {
@@ -457,6 +466,9 @@ export const TE_DICT: TranslationDict = {
   bigha: 'బీఘా',
   dismil: 'డిస్మిల్',
   copiedLabel: 'కాపీ అయింది',
+  pinMyFarm: 'నా పొలాన్ని పిన్ చేయండి',
+  pinnedMyFarm: 'పిన్ చేసిన పొలం',
+  plannerTag: 'అన్ని సీజన్ల పంట ప్రణాళిక',
 };
 
 export const BN_DICT: TranslationDict = {
@@ -570,6 +582,9 @@ export const BN_DICT: TranslationDict = {
   bigha: 'বিঘা',
   dismil: 'ডিসমিল',
   copiedLabel: 'কপি হয়েছে',
+  pinMyFarm: 'আমার জমি পিন করুন',
+  pinnedMyFarm: 'পিন করা জমি',
+  plannerTag: 'সকল মৌসুমের ফসল পরিকল্পনা',
 };
 
 export const GU_DICT: TranslationDict = {
@@ -683,4 +698,7 @@ export const GU_DICT: TranslationDict = {
   bigha: 'વીઘા',
   dismil: 'ડિસ્મિલ',
   copiedLabel: 'કૉપિ થયું',
+  pinMyFarm: 'મારું ખેતર પિન કરો',
+  pinnedMyFarm: 'પિન કરેલું ખેતર',
+  plannerTag: 'તમામ ઋતુ પાક આયોજન',
 };

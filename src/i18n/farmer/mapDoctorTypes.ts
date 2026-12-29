@@ -5,6 +5,7 @@ export interface FarmerMapUiText {
   updatingWeather: string;
   updatingForecast: string;
   soilStatusNote: string;
+  forecast8dNote: string;
   irrigateCardTitle: string;
   irrigateHoldTitle: string;
   irrigateHoldSub: string;
@@ -120,6 +121,9 @@ export interface FarmerDoctorUiText {
   linkedPrefix: string;
   locateChipFormat: string;
   footerDisclaimer: string;
+  tempLabel: string;
+  rain48hLabel: string;
+  deficitLabel: string;
 }
 
 export interface FarmerMapDoctorPack {

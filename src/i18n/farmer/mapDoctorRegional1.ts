@@ -8,6 +8,7 @@ export const MR_MAP_DOCTOR: FarmerMapDoctorPack = {
     updatingWeather: 'लाइव्ह हवामान अद्यतनित होत आहे…',
     updatingForecast: 'अंदाज अद्यतनित होत आहे…',
     soilStatusNote: 'सध्याची स्थिती',
+    forecast8dNote: 'पुढील ८ दिवसांचा अंदाज',
     irrigateCardTitle: 'आज पाणी द्यावे का?',
     irrigateHoldTitle: 'आज सिंचन थांबवा',
     irrigateHoldSub: 'जमिनीत चांगली ओलावा आहे किंवा पावसाची शक्यता आहे. २–३ दिवसांनी पुन्हा तपासा.',
@@ -122,6 +123,9 @@ export const MR_MAP_DOCTOR: FarmerMapDoctorPack = {
     linkedPrefix: 'जोडलेले ठिकाण:',
     locateChipFormat: '{village} पहा (अखिल भारत)',
     footerDisclaimer: 'AI सल्ला हवामान व फोटोवर आधारित आहे. मोठ्या नुकसानीसाठी KVK किंवा 1800-180-1551 वर संपर्क साधा.',
+    tempLabel: 'तापमान',
+    rain48hLabel: '४८ तास पाऊस',
+    deficitLabel: 'पाण्याची कमतरता',
   },
 };
 
@@ -133,6 +137,7 @@ export const PA_MAP_DOCTOR: FarmerMapDoctorPack = {
     updatingWeather: 'ਲਾਈਵ ਮੌਸਮ ਅੱਪਡੇਟ ਹੋ ਰਿਹਾ ਹੈ…',
     updatingForecast: 'ਅੰਦਾਜ਼ਾ ਅੱਪਡੇਟ ਹੋ ਰਿਹਾ ਹੈ…',
     soilStatusNote: 'ਮੌਜੂਦਾ ਹਾਲਤ',
+    forecast8dNote: 'ਅਗਲੇ 8 ਦਿਨਾਂ ਦਾ ਅੰਦਾਜ਼ਾ',
     irrigateCardTitle: 'ਅੱਜ ਸਿੰਚਾਈ ਕਰੀਏ?',
     irrigateHoldTitle: 'ਅੱਜ ਸਿੰਚਾਈ ਰੋਕੋ',
     irrigateHoldSub: 'ਮਿੱਟੀ ਵਿੱਚ ਚੰਗੀ ਨਮੀ ਹੈ ਜਾਂ ਮੀਂਹ ਦੀ ਸੰਭਾਵਨਾ ਹੈ। 2–3 ਦਿਨ ਬਾਅਦ ਮੁੜ ਜਾਂਚ ਕਰੋ।',
@@ -247,6 +252,9 @@ export const PA_MAP_DOCTOR: FarmerMapDoctorPack = {
     linkedPrefix: 'ਜੁੜੀ ਹੋਈ ਥਾਂ:',
     locateChipFormat: '{village} ਵੇਖੋ (ਪੂਰਾ ਭਾਰਤ)',
     footerDisclaimer: 'AI ਸਲਾਹ ਮੌਸਮ ਤੇ ਫੋਟੋ ਉੱਤੇ ਆਧਾਰਿਤ ਹੈ। ਵੱਡੇ ਨੁਕਸਾਨ ਲਈ KVK ਜਾਂ 1800-180-1551 ਉੱਤੇ ਸੰਪਰਕ ਕਰੋ।',
+    tempLabel: 'ਤਾਪਮਾਨ',
+    rain48hLabel: '48 ਘੰਟੇ ਮੀਂਹ',
+    deficitLabel: 'ਪਾਣੀ ਕਮੀ',
   },
 };
 
@@ -258,6 +266,7 @@ export const GU_MAP_DOCTOR: FarmerMapDoctorPack = {
     updatingWeather: 'લાઇવ હવામાન અપડેટ થઈ રહ્યું છે…',
     updatingForecast: 'આગાહી અપડેટ થઈ રહી છે…',
     soilStatusNote: 'હાલની સ્થિતિ',
+    forecast8dNote: 'આગામી 8 દિવસનો અંદાજ',
     irrigateCardTitle: 'આજે પિયત આપવું?',
     irrigateHoldTitle: 'આજે પિયત રોકો',
     irrigateHoldSub: 'જમીનમાં પૂરતો ભેજ છે અથવા વરસાદની શક્યતા છે. 2–3 દિવસ પછી ફરી તપાસો.',
@@ -372,5 +381,8 @@ export const GU_MAP_DOCTOR: FarmerMapDoctorPack = {
     linkedPrefix: 'જોડાયેલ સ્થળ:',
     locateChipFormat: '{village} જુઓ (અખિલ ભારત)',
     footerDisclaimer: 'AI સલાહ હવામાન અને ફોટો પર આધારિત છે. ગંભીર નુકસાન પર KVK અથવા 1800-180-1551 પર સંપર્ક કરો.',
+    tempLabel: 'તાપમાન',
+    rain48hLabel: '48 કલાક વરસાદ',
+    deficitLabel: 'પાણી ઘટ',
   },
 };

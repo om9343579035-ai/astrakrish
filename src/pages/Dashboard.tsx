@@ -1570,7 +1570,7 @@ export default function Dashboard() {
               {farmerIrrigationAdvice.sub}
             </p>
             <p className="mt-1.5 text-[10px] font-semibold text-[#475569] dark:text-[#94A3B8]">
-              Agle 8 din ka anuman
+              {farmerMapUi.forecast8dNote}
             </p>
           </div>
 

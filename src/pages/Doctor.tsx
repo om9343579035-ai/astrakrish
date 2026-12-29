@@ -1636,7 +1636,11 @@ export default function Doctor() {
               {mode === 'scientist' ? 'Active Map AOI:' : getFarmerUiPack(langCode).doctor.activeAoiLabel}
             </span>
             <span className="font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
-              {location.name} ({location.state})
+              {location.name} (
+              {mode === 'farmer' && location.state === 'All India'
+                ? getFarmerMapDoctorPack(langCode).map.allIndiaLabel
+                : location.state}
+              )
             </span>
             {activeSession.locationLabel &&
               activeSession.locationLabel.trim().toLowerCase() !== location.name.trim().toLowerCase() &&
@@ -1648,12 +1652,12 @@ export default function Doctor() {
               )}
             {location.temperatureC !== undefined && (
               <span>
-                • Temp: <b className="text-[#0F172A] dark:text-[#F1F5F9]">{location.temperatureC}°C</b>
+                • {mode === 'scientist' ? 'Temp' : farmerDocUi.tempLabel}: <b className="text-[#0F172A] dark:text-[#F1F5F9]">{location.temperatureC}°C</b>
               </span>
             )}
             {location.rainProb48h !== undefined && (
               <span>
-                • 48h Rain: <b className="text-[#0284C7] dark:text-[#38BDF8]">{location.rainProb48h}%</b>
+                • {mode === 'scientist' ? '48h Rain' : farmerDocUi.rain48hLabel}: <b className="text-[#0284C7] dark:text-[#38BDF8]">{location.rainProb48h}%</b>
               </span>
             )}
             {location.smi !== undefined && (
@@ -1663,7 +1667,7 @@ export default function Doctor() {
             )}
             {location.deficit8dMm !== undefined && (
               <span>
-                • Deficit: <b className="text-[#D97706] dark:text-[#FBBF24]">{location.deficit8dMm} mm</b>
+                • {mode === 'scientist' ? 'Deficit' : farmerDocUi.deficitLabel}: <b className="text-[#D97706] dark:text-[#FBBF24]">{location.deficit8dMm} mm</b>
               </span>
             )}
             <span className="ml-auto rounded-md bg-[#0F2A4A]/6 px-2 py-0.5 text-[11px] font-bold text-[#0F2A4A] dark:bg-[#38BDF8]/15 dark:text-[#38BDF8]">

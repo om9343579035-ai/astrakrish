@@ -18,6 +18,7 @@ export const EN_MAP_DOCTOR: FarmerMapDoctorPack = {
     updatingWeather: 'Updating live weather…',
     updatingForecast: 'Updating forecast…',
     soilStatusNote: 'Current status',
+    forecast8dNote: 'Next 8 days estimate',
     irrigateCardTitle: 'Irrigate Today?',
     irrigateHoldTitle: 'Hold Irrigation Today',
     irrigateHoldSub: 'Soil moisture is healthy or rain is expected. Recheck in 2–3 days.',
@@ -132,6 +133,9 @@ export const EN_MAP_DOCTOR: FarmerMapDoctorPack = {
     linkedPrefix: 'Linked to',
     locateChipFormat: 'Locate {village} (All India)',
     footerDisclaimer: 'AI advisory is guidance based on live weather & photos. For severe damage, contact KVK or KCC 1800-180-1551.',
+    tempLabel: 'Temp',
+    rain48hLabel: '48h Rain',
+    deficitLabel: 'Deficit',
   },
 };
 
@@ -143,6 +147,7 @@ export const HI_MAP_DOCTOR: FarmerMapDoctorPack = {
     updatingWeather: 'लाइव मौसम अपडेट हो रहा है…',
     updatingForecast: 'पूर्वानुमान अपडेट हो रहा है…',
     soilStatusNote: 'अभी की स्थिति',
+    forecast8dNote: 'अगले 8 दिन का अनुमान',
     irrigateCardTitle: 'आज सिंचाई करें?',
     irrigateHoldTitle: 'आज सिंचाई रोकें',
     irrigateHoldSub: 'मिट्टी में नमी अच्छी है या बारिश की संभावना है। 2–3 दिन बाद दोबारा जांच करें।',
@@ -257,6 +262,9 @@ export const HI_MAP_DOCTOR: FarmerMapDoctorPack = {
     linkedPrefix: 'स्थान जुड़ा:',
     locateChipFormat: '{village} देखें (अखिल भारत)',
     footerDisclaimer: 'AI सलाह लाइव मौसम व फोटो पर आधारित है। गंभीर नुकसान पर KVK या 1800-180-1551 पर संपर्क करें।',
+    tempLabel: 'तापमान',
+    rain48hLabel: '48 घंटे बारिश',
+    deficitLabel: 'जल कमी',
   },
 };
 
@@ -268,6 +276,7 @@ export const HINGLISH_MAP_DOCTOR: FarmerMapDoctorPack = {
     updatingWeather: 'Live mausam update ho raha hai…',
     updatingForecast: 'Poorvanuman update ho raha hai…',
     soilStatusNote: 'Abhi ki sthiti',
+    forecast8dNote: 'Agle 8 din ka anuman',
     irrigateCardTitle: 'Aaj Sinchai Karein?',
     irrigateHoldTitle: 'Aaj Sinchai Rokein',
     irrigateHoldSub: 'Mitti mein nami acchi hai ya barish ho sakti hai. 2–3 din baad check karein.',
@@ -382,6 +391,9 @@ export const HINGLISH_MAP_DOCTOR: FarmerMapDoctorPack = {
     linkedPrefix: 'Juda hua sthan:',
     locateChipFormat: '{village} dekhein (All India)',
     footerDisclaimer: 'AI salah live mausam aur photo par aadharit hai. Gambhir nuksan par KVK ya 1800-180-1551 par call karein.',
+    tempLabel: 'Taapmaan',
+    rain48hLabel: '48h Barish',
+    deficitLabel: 'Paani Kami',
   },
 };
 
@@ -394,6 +406,7 @@ export const BI_MAP_DOCTOR: FarmerMapDoctorPack = {
     updatingWeather: 'Updating weather / मौसम अपडेट…',
     updatingForecast: 'Updating forecast / पूर्वानुमान अपडेट…',
     soilStatusNote: 'Current status / अभी की स्थिति',
+    forecast8dNote: 'Next 8d est. / अगले 8 दिन का अनुमान',
     irrigateHoldSub: 'Soil moisture is good or rain expected / मिट्टी में नमी अच्छी है या बारिश की संभावना है।',
     irrigateNowSub: 'Soil is dry; water in morning/evening / मिट्टी सूखी है, सुबह या शाम को पानी दें।',
     irrigateSoonSub: 'Low rain chance in 48h; light water soon / अगले 48 घंटे बारिश कम है, हल्की सिंचाई करें।',
@@ -465,5 +478,8 @@ export const BI_MAP_DOCTOR: FarmerMapDoctorPack = {
     exitFullBtn: 'Exit Full / छोटा',
     locateChipFormat: 'Locate {village} / {village} देखें',
     footerDisclaimer: 'AI advisory only; contact KVK or 1800-180-1551. / गंभीर नुकसान पर KVK या 1800-180-1551 पर संपर्क करें।',
+    tempLabel: 'Temp / तापमान',
+    rain48hLabel: '48h Rain / बारिश',
+    deficitLabel: 'Deficit / जल कमी',
   },
 };

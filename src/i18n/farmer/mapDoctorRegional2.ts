@@ -8,6 +8,7 @@ export const TA_MAP_DOCTOR: FarmerMapDoctorPack = {
     updatingWeather: 'நேரடி வானிலை புதுப்பிக்கப்படுகிறது…',
     updatingForecast: 'முன்னறிவிப்பு புதுப்பிக்கப்படுகிறது…',
     soilStatusNote: 'தற்போதைய நிலை',
+    forecast8dNote: 'அடுத்த 8 நாள் கணிப்பு',
     irrigateCardTitle: 'இன்று பாசனம் செய்யலாமா?',
     irrigateHoldTitle: 'இன்று பாசனம் நிறுத்தவும்',
     irrigateHoldSub: 'மண்ணில் நல்ல ஈரப்பதம் உள்ளது அல்லது மழை வாய்ப்பு உள்ளது. 2–3 நாட்கள் கழித்து பார்க்கவும்.',
@@ -122,6 +123,9 @@ export const TA_MAP_DOCTOR: FarmerMapDoctorPack = {
     linkedPrefix: 'இணைந்த இடம்:',
     locateChipFormat: '{village} காண் (அகில இந்தியா)',
     footerDisclaimer: 'AI ஆலோசனை வானிலை மற்றும் புகைப்பட அடிப்படையிலானது. அதிக சேதத்திற்கு KVK அல்லது 1800-180-1551 ஐத் தொடர்பு கொள்ளவும்.',
+    tempLabel: 'வெப்பநிலை',
+    rain48hLabel: '48 மணி மழை',
+    deficitLabel: 'நீர் பற்றாக்குறை',
   },
 };
 
@@ -133,6 +137,7 @@ export const TE_MAP_DOCTOR: FarmerMapDoctorPack = {
     updatingWeather: 'లైవ్ వాతావరణం అప్‌డేట్ అవుతోంది…',
     updatingForecast: 'అంచనా అప్‌డేట్ అవుతోంది…',
     soilStatusNote: 'ప్రస్తుత స్థితి',
+    forecast8dNote: 'రాబోయే 8 రోజుల అంచనా',
     irrigateCardTitle: 'ఈరోజు నీరు పెట్టాలా?',
     irrigateHoldTitle: 'ఈరోజు నీరు ఆపండి',
     irrigateHoldSub: 'నేలలో మంచి తేమ ఉంది లేదా వర్ష సూచన ఉంది. 2–3 రోజుల్లో మళ్లీ చూడండి.',
@@ -247,6 +252,9 @@ export const TE_MAP_DOCTOR: FarmerMapDoctorPack = {
     linkedPrefix: 'జత చేసిన ప్రాంతం:',
     locateChipFormat: '{village} చూడండి (అఖిల భారత్)',
     footerDisclaimer: 'AI సలహా వాతావరణం & ఫోటోపై ఆధారపడింది. తీవ్ర నష్టానికి KVK లేదా 1800-180-1551 ను సంప్రదించండి.',
+    tempLabel: 'ఉష్ణోగ్రత',
+    rain48hLabel: '48 గంటల వర్షం',
+    deficitLabel: 'నీటి లోటు',
   },
 };
 
@@ -258,6 +266,7 @@ export const BN_MAP_DOCTOR: FarmerMapDoctorPack = {
     updatingWeather: 'লাইভ আবহাওয়া আপডেট হচ্ছে…',
     updatingForecast: 'পূর্বাভাস আপডেট হচ্ছে…',
     soilStatusNote: 'বর্তমান অবস্থা',
+    forecast8dNote: 'আগামী ৮ দিনের অনুমান',
     irrigateCardTitle: 'আজ সেচ দেবেন?',
     irrigateHoldTitle: 'আজ সেচ বন্ধ রাখুন',
     irrigateHoldSub: 'মাটিতে ভালো আর্দ্রতা আছে অথবা বৃষ্টির সম্ভাবনা আছে। ২–৩ দিন পরে দেখুন।',
@@ -372,5 +381,8 @@ export const BN_MAP_DOCTOR: FarmerMapDoctorPack = {
     linkedPrefix: 'যুক্ত স্থান:',
     locateChipFormat: '{village} দেখুন (সমগ্র ভারত)',
     footerDisclaimer: 'AI পরামর্শ আবহাওয়া ও ছবির ওপর ভিত্তি করে। বেশি ক্ষতির ক্ষেত্রে KVK বা 1800-180-1551 নম্বরে যোগাযোগ করুন।',
+    tempLabel: 'তাপমাত্রা',
+    rain48hLabel: '৪৮ ঘণ্টা বৃষ্টি',
+    deficitLabel: 'জলের ঘাটতি',
   },
 };
