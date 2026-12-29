@@ -42,14 +42,18 @@ const NATIVE_SCRIPT_RE = {
 
 const INDIC_LANGS = ['hi', 'mr', 'pa', 'ta', 'te', 'gu', 'bn'];
 const FORBIDDEN_STANDALONE_WORDS = new Set([
-  'rabi', 'kharif', 'zaid', 'wheat', 'soybean', 'paddy', 'gram', 'locate', 'corners',
-  'passbook', 'hybrid', 'clean', 'street', 'forecast', 'healthy', 'moisture', 'moderate',
-  'farmer', 'send', 'save', 'copy', 'photo', 'voice', 'video', 'clear', 'undo', 'done',
-  'print', 'download', 'search', 'recent', 'loading', 'updating', 'linked', 'demo',
-  'waking', 'server', 'prompts', 'quick', 'saved', 'chats', 'mode', 'screen', 'full',
-  'low', 'high', 'days', 'spray', 'crop', 'rain', 'alert', 'irrigate', 'today', 'weather',
-  'soil', 'tip', 'plots', 'sample', 'tap', 'open', 'mark', 'field', 'village', 'portal',
+  'rabi', 'kharif', 'zaid', 'wheat', 'soybean', 'paddy', 'gram', 'tomato', 'mustard',
+  'cotton', 'maize', 'hailstorm', 'locate', 'corners', 'passbook', 'hybrid', 'clean',
+  'street', 'forecast', 'healthy', 'moisture', 'moderate', 'farmer', 'send', 'save',
+  'copy', 'photo', 'voice', 'video', 'clear', 'undo', 'done', 'print', 'download',
+  'search', 'recent', 'loading', 'updating', 'linked', 'demo', 'waking', 'server',
+  'prompts', 'quick', 'saved', 'chats', 'mode', 'screen', 'full', 'low', 'high',
+  'days', 'spray', 'crop', 'rain', 'alert', 'irrigate', 'today', 'weather', 'soil',
+  'tip', 'plots', 'sample', 'tap', 'open', 'mark', 'field', 'village', 'portal',
   'external', 'official', 'enter', 'survey', 'acres', 'hectares', 'bigha', 'guntha',
+  'coverage', 'location', 'notice', 'important', 'estimated', 'generated', 'season',
+  'unit', 'bags', 'qtl', 'mulching', 'compost', 'drip', 'gujarat', 'bengal', 'madhya',
+  'pradesh', 'tamil', 'nadu', 'states', 'india',
 ]);
 const ALLOW_TOKENS = new Set([
   'astrakrish', 'isro', 'nasa', 'pmfby', 'icar', 'kvk', 'dilrmp', 'nic', 'pm-kisan',
@@ -75,8 +79,8 @@ const ALLOW_TOKENS = new Set([
 async function assertZeroEnglishLeaks(page, lang, routeName, extraAllow = []) {
   const payload = await page.evaluate(() => {
     const clone = document.body.cloneNode(true);
-    // Exclude Leaflet legal tile copyright bar and global footer from UI leak scan
-    clone.querySelectorAll('.leaflet-control-attribution, footer').forEach((el) => el.remove());
+    // Exclude only Leaflet legal tile copyright bar; footer & all UI are scanned strictly!
+    clone.querySelectorAll('.leaflet-control-attribution').forEach((el) => el.remove());
     const bodyText = clone.innerText || '';
     const optionTexts = Array.from(document.querySelectorAll('option'))
       .filter((o) => o.closest('select')?.getAttribute('aria-label') !== 'Select application language')
@@ -451,9 +455,13 @@ async function main() {
       /sitamarhi/i.test(dropdownText) ? 'Found Sitamarhi suggestion' : 'Sitamarhi not shown in dropdown'
     );
 
-    // --- SECTION 2A: UNCHEATABLE FULL-DOM ZERO-ENGLISH-LEAK SCANNER (/map, /planner, /doctor across all 7 Indic langs) ---
-    // Note: Home.tsx & Footer.tsx are scheduled for Part 2 of 2; Part 1 strictly locks Home/Planner/ScienceLab untouched.
+    // --- SECTION 2A: UNCHEATABLE FULL-DOM ZERO-ENGLISH-LEAK SCANNER (/, Footer, /map, /planner, /doctor, & ALL 5 /schemes tabs across all 7 Indic langs) ---
     for (const lang of INDIC_LANGS) {
+      await page.goto(`${SITE_URL}/`, { waitUntil: 'domcontentloaded' });
+      await setLanguage(page, lang);
+      await page.waitForTimeout(500);
+      await assertZeroEnglishLeaks(page, lang, '/ (+Footer)', ['USDA-SCS', 'Tier-1']);
+
       await page.goto(`${SITE_URL}/map?q=Marwahi&lat=23.0218&lon=81.9992`, { waitUntil: 'domcontentloaded' });
       await setLanguage(page, lang);
       await page.waitForTimeout(2000);
@@ -474,6 +482,32 @@ async function main() {
       await assertZeroEnglishLeaks(page, lang, '/doctor', [
         'Marwahi', 'Pendra', 'Gaurela', 'Gemini', 'Tawa', 'Left', 'Bank',
       ]);
+
+      // ALL 5 tabs of /schemes
+      await page.goto(`${SITE_URL}/schemes`, { waitUntil: 'domcontentloaded' });
+      await setLanguage(page, lang);
+      await page.waitForTimeout(1000);
+      const schExtra = [
+        'Marwahi', 'Pendra', 'Gaurela', 'Tawa', 'Left', 'Bank', 'IFSC', 'DBT', 'CSC', 'IPM',
+        'CIAE', 'RAK', 'IGKV', 'IISR', 'IIVR', 'PAU', 'NDRI', 'CCSHAU', 'AAU', 'TNAU', 'BCKV',
+        'CICR', 'Tier-1', 'pmfby.gov.in', 'yr',
+      ];
+      await assertZeroEnglishLeaks(page, lang, '/schemes#pmfby', schExtra);
+
+      const schTabLabels = [
+        { name: 'portals', re: /पोर्टल|ਪੋਰਟਲ|தளங்கள்|పోర్టల్|পোর্টাল|પોર્ટલ|Portals/i },
+        { name: 'calc', re: /गणना|गणक|ਗਣਨਾ|கணக்கு|లెక్క|হিসাব|ગણતરી|Calc/i },
+        { name: 'msp', re: /MSP|এমएसपी/i },
+        { name: 'carbon', re: /कार्बन|ਕਾਰਬਨ|கார்பன்|కార్బన్|কার্বন|કાર્બન|Carbon/i },
+      ];
+      for (const st of schTabLabels) {
+        const tb = page.locator('button').filter({ hasText: st.re }).first();
+        if (await tb.isVisible().catch(() => false)) {
+          await tb.click();
+          await page.waitForTimeout(350);
+        }
+        await assertZeroEnglishLeaks(page, lang, `/schemes#${st.name}`, schExtra);
+      }
     }
 
     // --- SECTION 2B: /planner ALL 10 Languages Filter/Option/Card Zero-Leak Audit ---

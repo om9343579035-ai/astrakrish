@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Leaf, CheckCircle2, Info } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
+import { getSchemesPack } from '../i18n/part2/schemesIndex';
 
 interface CarbonCreditEstimatorProps {
   compact?: boolean;
@@ -25,7 +26,8 @@ export default function CarbonCreditEstimator({
   compact = false,
   defaultAreaAcres = 2.5,
 }: CarbonCreditEstimatorProps) {
-  const { t, language } = useLanguage();
+  const { language } = useLanguage();
+  const sp = getSchemesPack(language);
   const [area, setArea] = useState<string>(String(defaultAreaAcres));
   const [manualAreaEdited, setManualAreaEdited] = useState(false);
   const [unit, setUnit] = useState<'acres' | 'hectares'>('acres');
@@ -115,9 +117,9 @@ export default function CarbonCreditEstimator({
         <div>
           <h2 className="flex items-center gap-2 text-lg font-extrabold text-[#15803D] dark:text-[#22C55E]">
             <Leaf className="h-5 w-5" />
-            {t('carbonTitle')}
+            {sp.carbonTitle}
           </h2>
-          <p className="mt-1 text-xs text-[#475569] dark:text-[#94A3B8]">{t('carbonSub')}</p>
+          <p className="mt-1 text-xs text-[#475569] dark:text-[#94A3B8]">{sp.carbonSub}</p>
         </div>
       </div>
 
@@ -126,7 +128,7 @@ export default function CarbonCreditEstimator({
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 text-xs">
             <label className="block">
               <span className="mb-1 block font-bold text-[#0F172A] dark:text-[#E2E8F0]">
-                {t('carbonAreaLabel')}
+                {sp.carbonAreaLabel}
               </span>
               <input
                 type="number"
@@ -148,15 +150,15 @@ export default function CarbonCreditEstimator({
             </label>
             <label className="block">
               <span className="mb-1 block font-bold text-[#0F172A] dark:text-[#E2E8F0]">
-                {language === 'hi' ? 'इकाई' : language === 'hinglish' ? 'Ikai (Unit)' : 'Unit'}
+                {sp.carbonUnitLabel}
               </span>
               <select
                 value={unit}
                 onChange={(e) => setUnit(e.target.value as 'acres' | 'hectares')}
                 className="w-full rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] px-3 py-2.5 text-sm font-bold text-[#0F172A] dark:border-[#334155] dark:bg-[#0B1120] dark:text-[#F1F5F9]"
               >
-                <option value="acres">{t('acres')}</option>
-                <option value="hectares">{t('hectares')}</option>
+                <option value="acres">{sp.acres}</option>
+                <option value="hectares">{sp.hectares}</option>
               </select>
             </label>
           </div>
@@ -164,10 +166,10 @@ export default function CarbonCreditEstimator({
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
             {(
               [
-                ['noTill', t('carbonNoTill'), '+0.45 tCO₂e/ha/yr'],
-                ['drip', t('carbonDrip'), '+0.35 tCO₂e/ha/yr'],
-                ['mulching', t('carbonMulching'), '+0.50 tCO₂e/ha/yr'],
-                ['organic', t('carbonOrganic'), '+0.60 tCO₂e/ha/yr'],
+                ['noTill', sp.carbonNoTill, `+0.45 tCO₂e/${sp.haShort}/${language === 'en' ? 'yr' : ''}`.replace(/\/$/, '')],
+                ['drip', sp.carbonDrip, `+0.35 tCO₂e/${sp.haShort}/${language === 'en' ? 'yr' : ''}`.replace(/\/$/, '')],
+                ['mulching', sp.carbonMulching, `+0.50 tCO₂e/${sp.haShort}/${language === 'en' ? 'yr' : ''}`.replace(/\/$/, '')],
+                ['organic', sp.carbonOrganic, `+0.60 tCO₂e/${sp.haShort}/${language === 'en' ? 'yr' : ''}`.replace(/\/$/, '')],
               ] as [keyof typeof practices, string, string][]
             ).map(([key, label, factor]) => {
               const active = practices[key];
@@ -199,7 +201,7 @@ export default function CarbonCreditEstimator({
           <div className="space-y-4">
             <div>
               <p className="text-[11px] font-bold uppercase tracking-wider text-[#15803D] dark:text-[#86EFAC]">
-                {t('carbonSequestrationLabel')}
+                {sp.carbonSequestration}
               </p>
               <p className="mt-1 text-3xl font-extrabold text-[#0F172A] dark:text-[#F1F5F9]">
                 {estimate.annualTonnes}{' '}
@@ -208,13 +210,13 @@ export default function CarbonCreditEstimator({
                 </span>
               </p>
               <p className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
-                {estimate.ha} ha • {estimate.activeCount}/4 practices active
+                {estimate.ha} {sp.haShort} • {estimate.activeCount}/4 {sp.carbonPracticesActive}
               </p>
             </div>
 
             <div className="border-t border-[#15803D]/20 pt-3 dark:border-[#22C55E]/25">
               <p className="text-[11px] font-bold uppercase tracking-wider text-[#0F2A4A] dark:text-[#38BDF8]">
-                {t('carbonCreditValueLabel')}
+                {sp.carbonValueLabel}
               </p>
               <p className="mt-1 text-3xl font-extrabold text-[#15803D] dark:text-[#22C55E]">
                 ₹{estimate.annualInr.toLocaleString('en-IN')}
@@ -226,8 +228,7 @@ export default function CarbonCreditEstimator({
           <p className="flex items-start gap-1.5 rounded-xl bg-[#FFFFFF]/80 p-2.5 text-[10px] leading-relaxed text-[#475569] dark:bg-[#0B1120]/70 dark:text-[#94A3B8]">
             <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#0F2A4A] dark:text-[#38BDF8]" />
             <span>
-              {t('carbonDisclaimer')} Standardized benchmark: <b>₹1,350 / tCO₂e</b> (IPCC Tier-1 /
-              Verra indicative estimate).
+              {sp.carbonDisclaimer} {sp.carbonBenchmarkNote}
             </span>
           </p>
         </div>

@@ -25,6 +25,8 @@ import { useActiveLocation } from '../context/LocationContext';
 import { useAppMode } from '../context/ModeContext';
 import { useLanguage } from '../context/LanguageContext';
 import { getFarmerUiPack } from '../i18n/farmer';
+import { getSchemesPack } from '../i18n/part2/schemesIndex';
+import { localizeKvkEntry, localizeKvkState } from '../i18n/kvk';
 import { Link } from 'react-router-dom';
 import { fetch8DayWaterBalance, type IrrigationSummary } from '../services/weatherService';
 import CarbonCreditEstimator from '../components/CarbonCreditEstimator';
@@ -131,7 +133,9 @@ export default function Schemes() {
   const { isScientist, setMode } = useAppMode();
   const { language, t } = useLanguage();
   const sf = getFarmerUiPack(language).schemes;
-  const showHi = language === 'hi' || language === 'bi';
+  const sp = getSchemesPack(language);
+  const localizedLocationState =
+    location.state === 'All India' ? sp.allIndia : localizeKvkState(location.state, language);
   const [tab, setTab] = useState<SchemeTab>('pmfby');
   const [kvkStateFilter, setKvkStateFilter] = useState<string>(() => {
     const match = KVK_STATES.find(
@@ -233,11 +237,11 @@ export default function Schemes() {
   const parsedCalcRaw = Number(calcArea);
   const calcAreaError =
     calcArea.trim() === '' || !Number.isFinite(parsedCalcRaw)
-      ? 'Enter a valid farm area.'
+      ? sp.errValidArea
       : parsedCalcRaw < 0
-        ? 'Area cannot be negative.'
+        ? sp.errNegArea
         : parsedCalcRaw > MAX_AREA_INPUT
-          ? `Maximum supported area is ${MAX_AREA_INPUT.toLocaleString('en-IN')}.`
+          ? sp.errMaxArea
           : null;
   const safeCalcArea = calcAreaError ? 0 : Math.min(MAX_AREA_INPUT, Math.max(0, parsedCalcRaw));
 
@@ -290,7 +294,7 @@ export default function Schemes() {
     if (rainProb >= 60 || wind >= 20) {
       return {
         level: t('sprayAvoidTitle'),
-        desc: `Wind ${wind} km/h • 48h Rain ${rainProb}%`,
+        desc: `${sp.windLabel} ${wind} km/h • ${sp.rain48hLabel} ${rainProb}%`,
         className:
           'border-[#DC2626]/35 bg-[#FEF2F2] text-[#B91C1C] dark:border-[#EF4444]/40 dark:bg-[#450A0A]/50 dark:text-[#FCA5A5]',
         Icon: XCircle,
@@ -299,7 +303,7 @@ export default function Schemes() {
     if (rainProb >= 35 || wind >= 14) {
       return {
         level: t('sprayCautionTitle'),
-        desc: `Wind ${wind} km/h • 48h Rain ${rainProb}%`,
+        desc: `${sp.windLabel} ${wind} km/h • ${sp.rain48hLabel} ${rainProb}%`,
         className:
           'border-[#D97706]/35 bg-[#FFFBEB] text-[#B45309] dark:border-[#F59E0B]/40 dark:bg-[#451A03]/50 dark:text-[#FCD34D]',
         Icon: AlertTriangle,
@@ -307,21 +311,21 @@ export default function Schemes() {
     }
     return {
       level: t('spraySafeTitle'),
-      desc: `Wind ${wind} km/h • 48h Rain ${rainProb}%`,
+      desc: `${sp.windLabel} ${wind} km/h • ${sp.rain48hLabel} ${rainProb}%`,
       className:
         'border-[#15803D]/35 bg-[#F0FDF4] text-[#15803D] dark:border-[#22C55E]/40 dark:bg-[#052E16]/50 dark:text-[#86EFAC]',
       Icon: CheckCircle2,
     };
-  }, [weather, t]);
+  }, [weather, t, sp]);
 
   const parsedProfitRaw = Number(profitAcres);
   const profitAreaError =
     profitAcres.trim() === '' || !Number.isFinite(parsedProfitRaw)
-      ? 'Enter a valid area.'
+      ? sp.errValidArea
       : parsedProfitRaw < 0
-        ? 'Area cannot be negative.'
+        ? sp.errNegArea
         : parsedProfitRaw > MAX_AREA_INPUT
-          ? `Max ${MAX_AREA_INPUT.toLocaleString('en-IN')} acres.`
+          ? sp.errMaxArea
           : null;
   const profitAcresNum = profitAreaError ? 0 : Math.min(MAX_AREA_INPUT, Math.max(0, parsedProfitRaw));
   const reportTimestamp = useMemo(
@@ -368,18 +372,18 @@ export default function Schemes() {
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-md bg-[#15803D]/10 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-[#15803D] dark:bg-[#22C55E]/15 dark:text-[#22C55E]">
                 <ShieldCheck className="h-3.5 w-3.5" />
-                {t('schemesTag')}
+                {sp.headerTag}
               </span>
               <span className="inline-flex items-center gap-1 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1 text-[11px] font-semibold text-[#0F2A4A] dark:border-[#1E293B] dark:bg-[#0B1120] dark:text-[#38BDF8]">
                 <MapPin className="h-3 w-3 text-[#15803D] dark:text-[#22C55E]" />
-                {location.name} ({location.state})
+                {location.name} ({localizedLocationState})
               </span>
             </div>
             <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-[#0F172A] dark:text-[#F1F5F9]">
-              {t('schemesTitle')}
+              {sp.headerTitle}
             </h1>
             <p className="mt-1 text-sm text-[#475569] dark:text-[#94A3B8]">
-              {t('schemesSubtitle')}
+              {sp.headerSubtitle}
             </p>
           </div>
 
@@ -388,7 +392,7 @@ export default function Schemes() {
             className="inline-flex items-center gap-2 rounded-xl bg-[#0F2A4A] px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-[#173a66] dark:bg-[#38BDF8] dark:text-[#0B1120]"
           >
             <Phone className="h-4 w-4" />
-            {t('helplineBtn')}
+            {sp.helplineBtn}
           </a>
         </div>
 
@@ -396,11 +400,11 @@ export default function Schemes() {
         <div className="mt-5 flex flex-wrap gap-2 border-t border-[#E2E8F0] pt-4 dark:border-[#1E293B]">
           {(
             [
-              ['pmfby', t('tabPmfby'), ShieldCheck],
-              ['portals', t('tabPortals'), Building2],
-              ['calculator', t('tabCalc'), Calculator],
-              ['msp', t('tabMsp'), IndianRupee],
-              ['carbon', t('tabCarbon'), Leaf],
+              ['pmfby', sp.tabPmfby, ShieldCheck],
+              ['portals', sp.tabPortals, Building2],
+              ['calculator', sp.tabCalc, Calculator],
+              ['msp', sp.tabMsp, IndianRupee],
+              ['carbon', sp.tabCarbon, Leaf],
             ] as [SchemeTab, string, typeof ShieldCheck][]
           ).map(([id, label, Icon]) => (
             <button
@@ -477,8 +481,8 @@ export default function Schemes() {
                         onChange={(e) => setAreaUnit(e.target.value as 'Acres' | 'Hectares')}
                         className="rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] px-2 text-xs font-bold text-[#0F172A] dark:border-[#334155] dark:bg-[#0B1120] dark:text-[#F1F5F9]"
                       >
-                        <option value="Acres">Acres</option>
-                        <option value="Hectares">Ha</option>
+                        <option value="Acres">{sp.acres}</option>
+                        <option value="Hectares">{sp.hectares}</option>
                       </select>
                     </div>
                   </label>
@@ -495,7 +499,7 @@ export default function Schemes() {
                   >
                     {DAMAGE_CAUSES.map((cause) => (
                       <option key={cause.id} value={cause.en}>
-                        {language === 'hi' ? cause.hi : showHi ? `${cause.en} / ${cause.hi}` : cause.en}
+                        {sp.damageCauses[cause.id] ?? cause.en}
                       </option>
                     ))}
                   </select>
@@ -503,26 +507,26 @@ export default function Schemes() {
 
                 <label className="block">
                   <span className="mb-1 block font-semibold text-[#0F172A] dark:text-[#E2E8F0]">
-                    Policy / Khasra Ref. (Optional)
+                    {sp.policyRefLabel}
                   </span>
                   <input
                     type="text"
                     value={policyRef}
                     onChange={(e) => setPolicyRef(e.target.value)}
-                    placeholder="e.g., Khasra 142/2 or PMFBY App No."
+                    placeholder={sp.policyRefPlaceholder}
                     className="w-full rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] px-3 py-2 text-sm text-[#0F172A] focus:border-[#15803D] focus:outline-none dark:border-[#334155] dark:bg-[#0B1120] dark:text-[#F1F5F9]"
                   />
                 </label>
 
                 <label className="block">
                   <span className="mb-1 block font-semibold text-[#0F172A] dark:text-[#E2E8F0]">
-                    Short Damage Note (Optional)
+                    {sp.damageNoteLabel}
                   </span>
                   <textarea
                     rows={2}
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
-                    placeholder="Describe visible damage (e.g., waterlogging after heavy night rain)."
+                    placeholder={sp.damageNotePlaceholder}
                     className="w-full rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] px-3 py-2 text-xs text-[#0F172A] focus:border-[#15803D] focus:outline-none dark:border-[#334155] dark:bg-[#0B1120] dark:text-[#F1F5F9]"
                   />
                 </label>
@@ -543,7 +547,7 @@ export default function Schemes() {
                     className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-[#15803D] bg-[#F0FDF4] px-4 py-2.5 text-xs font-bold text-[#15803D] hover:bg-[#DCFCE7] dark:border-[#22C55E] dark:bg-[#052E16]/45 dark:text-[#86EFAC]"
                   >
                     <Upload className="h-4 w-4" />
-                    {t('uploadPhotosBtn')}
+                    {sp.uploadPhotosBtn}
                   </button>
                   {photos.length > 0 && (
                     <div className="mt-2 flex flex-wrap gap-2">
@@ -573,7 +577,7 @@ export default function Schemes() {
             <div className="rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-5 shadow-sm dark:border-[#1E293B] dark:bg-[#111827]">
               <h3 className="flex items-center gap-2 text-sm font-extrabold text-[#0F2A4A] dark:text-[#38BDF8]">
                 <FileText className="h-4 w-4" />
-                {t('checklistTitle')}
+                {sp.checklistTitle}
               </h3>
               <div className="mt-3 space-y-2 text-xs">
                 {PMFBY_CHECKLIST.map((doc) => (
@@ -588,12 +592,7 @@ export default function Schemes() {
                       className="h-4 w-4 accent-[#15803D]"
                     />
                     <span className="font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
-                      {language === 'hi' ? doc.hi : doc.en}
-                      {language === 'bi' && (
-                        <span className="font-normal text-[#475569] dark:text-[#94A3B8]">
-                          {' '}({doc.hi})
-                        </span>
-                      )}
+                      {sp.checklist[doc.id] ?? doc.en}
                     </span>
                   </label>
                 ))}
@@ -613,7 +612,7 @@ export default function Schemes() {
                     {sf.pmfbyReportTitle}
                   </h2>
                   <p className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
-                    Generated: {reportTimestamp}
+                    {sp.generatedLabel}: {reportTimestamp}
                   </p>
                 </div>
                 <button
@@ -622,68 +621,71 @@ export default function Schemes() {
                   className="no-print inline-flex items-center gap-1.5 rounded-xl bg-[#15803D] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#166534] dark:bg-[#22C55E] dark:text-[#0B1120]"
                 >
                   <Printer className="h-4 w-4" />
-                  {t('printPdfBtn')}
+                  {sp.printPdfBtn}
                 </button>
               </div>
 
               <div className="mt-4 grid grid-cols-2 gap-3 text-xs sm:grid-cols-3">
                 <div className="rounded-xl bg-[#F8FAFC] p-3 dark:bg-[#0B1120]">
-                  <p className="text-[10px] font-semibold text-[#475569] dark:text-[#94A3B8]">Farmer</p>
+                  <p className="text-[10px] font-semibold text-[#475569] dark:text-[#94A3B8]">{sp.farmerField}</p>
                   <p className="font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                     {farmerName.trim() || '—'}
                   </p>
                 </div>
                 <div className="rounded-xl bg-[#F8FAFC] p-3 dark:bg-[#0B1120]">
-                  <p className="text-[10px] font-semibold text-[#475569] dark:text-[#94A3B8]">Crop &amp; Area</p>
+                  <p className="text-[10px] font-semibold text-[#475569] dark:text-[#94A3B8]">{sp.cropAreaField}</p>
                   <p className="font-bold text-[#0F172A] dark:text-[#F1F5F9]">
-                    {cropName} • {affectedArea} {areaUnit}
+                    {cropName === 'Wheat' ? sp.crops.wheat : cropName} • {affectedArea}{' '}
+                    {areaUnit === 'Acres' ? sp.acres : sp.hectares}
                   </p>
                 </div>
                 <div className="rounded-xl bg-[#F8FAFC] p-3 dark:bg-[#0B1120]">
                   <p className="text-[10px] font-semibold text-[#475569] dark:text-[#94A3B8]">{sf.damageCauseLabel}</p>
-                  <p className="font-bold text-[#D97706] dark:text-[#FBBF24]">{damageCause}</p>
-                </div>
-                <div className="rounded-xl bg-[#F8FAFC] p-3 dark:bg-[#0B1120]">
-                  <p className="text-[10px] font-semibold text-[#475569] dark:text-[#94A3B8]">Location</p>
-                  <p className="font-bold text-[#0F172A] dark:text-[#F1F5F9]">
-                    {location.name}, {location.state}
+                  <p className="font-bold text-[#D97706] dark:text-[#FBBF24]">
+                    {sp.damageCauses[DAMAGE_CAUSES.find((c) => c.en === damageCause)?.id ?? 'hail'] ?? damageCause}
                   </p>
                 </div>
                 <div className="rounded-xl bg-[#F8FAFC] p-3 dark:bg-[#0B1120]">
-                  <p className="text-[10px] font-semibold text-[#475569] dark:text-[#94A3B8]">GPS Coordinates</p>
+                  <p className="text-[10px] font-semibold text-[#475569] dark:text-[#94A3B8]">{sp.locationField}</p>
+                  <p className="font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+                    {location.name}, {localizedLocationState}
+                  </p>
+                </div>
+                <div className="rounded-xl bg-[#F8FAFC] p-3 dark:bg-[#0B1120]">
+                  <p className="text-[10px] font-semibold text-[#475569] dark:text-[#94A3B8]">{sp.gpsField}</p>
                   <p className="font-mono font-bold text-[#0F2A4A] dark:text-[#38BDF8]">
                     {location.lat.toFixed(4)}°N, {location.lon.toFixed(4)}°E
                   </p>
                 </div>
                 <div className="rounded-xl bg-[#F8FAFC] p-3 dark:bg-[#0B1120]">
-                  <p className="text-[10px] font-semibold text-[#475569] dark:text-[#94A3B8]">Policy / Khasra</p>
+                  <p className="text-[10px] font-semibold text-[#475569] dark:text-[#94A3B8]">{sp.policyField}</p>
                   <p className="font-bold text-[#0F172A] dark:text-[#F1F5F9]">
-                    {policyRef.trim() || 'Not entered'}
+                    {policyRef.trim() || sp.notEntered}
                   </p>
                 </div>
               </div>
 
               <div className="mt-4 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 text-xs dark:border-[#1E293B] dark:bg-[#0B1120]">
                 <p className="font-bold text-[#0F2A4A] dark:text-[#38BDF8]">
-                  Live Weather Context (Open-Meteo FAO-56)
+                  {sp.liveWeatherTitle}
                 </p>
                 <p className="mt-1 text-[#0F172A] dark:text-[#E2E8F0]">
                   {weather
-                    ? `Temp: ${weather.current.temperatureC}°C • Humidity: ${weather.current.humidityPct}% • Wind: ${weather.current.windKmh} km/h • 48h Rain Prob: ${weather.next48hRainProb}% • 8-Day Rainfall: ${weather.totalRainMm} mm`
-                    : 'Fetching live Open-Meteo weather snapshot…'}
+                    ? `${sp.tempWord}: ${weather.current.temperatureC}°C • ${sp.humidityWord}: ${weather.current.humidityPct}% • ${sp.windWord}: ${weather.current.windKmh} km/h • ${sp.rain48hWord}: ${weather.next48hRainProb}% • ${sp.rain8dWord}: ${weather.totalRainMm} mm`
+                    : sp.fetchingWeather}
                 </p>
               </div>
 
               {notes.trim() && (
                 <p className="mt-3 text-xs leading-relaxed text-[#0F172A] dark:text-[#E2E8F0]">
-                  <b>Notes:</b> {notes}
+                  <b>{sp.notesLabel}:</b> {notes}
                 </p>
               )}
 
               {photos.length > 0 && (
                 <div className="mt-4">
                   <p className="mb-2 text-xs font-bold text-[#0F2A4A] dark:text-[#38BDF8]">
-                    Geo-Tagged Field Photos ({photos.length})
+                    {sp.photosHeading} ({photos.length})
                   </p>
                   <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                     {photos.map((src, i) => (
@@ -699,10 +701,7 @@ export default function Schemes() {
               )}
 
               <div className="mt-4 rounded-xl border border-[#D97706]/30 bg-[#FFFBEB] p-3 text-[11px] leading-relaxed text-[#92400E] dark:bg-[#451A03]/45 dark:text-[#FCD34D]">
-                <b>Important Notice:</b> This PDF is an evidence preparation sheet to help organize
-                your claim quickly. Official crop insurance claims MUST be submitted on the
-                Government of India PMFBY portal (<b>pmfby.gov.in</b>) or via Helpline{' '}
-                <b>14447</b> within 72 hours of damage.
+                <b>{sp.importantNoticeLabel}</b> {sp.importantNoticeBody}
               </div>
             </div>
 
@@ -715,14 +714,14 @@ export default function Schemes() {
                 className="flex items-center justify-center gap-2 rounded-xl bg-[#0F2A4A] px-4 py-3 text-xs font-bold text-white shadow-sm hover:bg-[#173a66] dark:bg-[#38BDF8] dark:text-[#0B1120]"
               >
                 <ExternalLink className="h-4 w-4" />
-                Open PMFBY Portal
+                {sp.openPmfbyBtn}
               </a>
               <a
                 href="tel:14447"
                 className="flex items-center justify-center gap-2 rounded-xl bg-[#15803D] px-4 py-3 text-xs font-bold text-white shadow-sm hover:bg-[#166534] dark:bg-[#22C55E] dark:text-[#0B1120]"
               >
                 <Phone className="h-4 w-4" />
-                Helpline: 14447
+                {sp.helpline14447}
               </a>
               <a
                 href="https://wa.me/917065514447?text=Hi"
@@ -731,7 +730,7 @@ export default function Schemes() {
                 className="flex items-center justify-center gap-2 rounded-xl border border-[#15803D] bg-[#F0FDF4] px-4 py-3 text-xs font-bold text-[#15803D] hover:bg-[#DCFCE7] dark:border-[#22C55E] dark:bg-[#052E16]/50 dark:text-[#86EFAC]"
               >
                 <MessageCircle className="h-4 w-4" />
-                PMFBY WhatsApp (7065514447)
+                {sp.pmfbyWhatsappBtn}
               </a>
             </div>
           </div>
@@ -742,37 +741,35 @@ export default function Schemes() {
       {tab === 'portals' && (
         <div className="space-y-4">
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            {PORTALS.map((portal) => (
-              <div
-                key={portal.name}
-                className="flex flex-col justify-between rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-6 shadow-sm dark:border-[#1E293B] dark:bg-[#111827]"
-              >
-                <div>
-                  {showHi && (
-                    <span className="text-xs font-bold text-[#15803D] dark:text-[#22C55E]">
-                      {portal.hindi}
-                    </span>
-                  )}
-                  <h2 className="mt-1 text-lg font-extrabold text-[#0F172A] dark:text-[#F1F5F9]">
-                    {portal.name}
-                  </h2>
-                  <ol className="mt-3 list-decimal space-y-1.5 pl-5 text-xs leading-relaxed text-[#475569] dark:text-[#CBD5E1]">
-                    {portal.steps.map((s) => (
-                      <li key={s}>{s}</li>
-                    ))}
-                  </ol>
-                </div>
-                <a
-                  href={portal.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mt-5 inline-flex w-fit items-center gap-2 rounded-xl bg-[#0F2A4A] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#173a66] dark:bg-[#38BDF8] dark:text-[#0B1120]"
+            {PORTALS.map((portal, idx) => {
+              const pLoc = sp.portals[idx];
+              return (
+                <div
+                  key={portal.name}
+                  className="flex flex-col justify-between rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-6 shadow-sm dark:border-[#1E293B] dark:bg-[#111827]"
                 >
-                  <span>{portal.action}</span>
-                  <ExternalLink className="h-3.5 w-3.5" />
-                </a>
-              </div>
-            ))}
+                  <div>
+                    <h2 className="mt-1 text-lg font-extrabold text-[#0F172A] dark:text-[#F1F5F9]">
+                      {pLoc.name}
+                    </h2>
+                    <ol className="mt-3 list-decimal space-y-1.5 pl-5 text-xs leading-relaxed text-[#475569] dark:text-[#CBD5E1]">
+                      {pLoc.steps.map((s) => (
+                        <li key={s}>{s}</li>
+                      ))}
+                    </ol>
+                  </div>
+                  <a
+                    href={portal.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-5 inline-flex w-fit items-center gap-2 rounded-xl bg-[#0F2A4A] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#173a66] dark:bg-[#38BDF8] dark:text-[#0B1120]"
+                  >
+                    <span>{pLoc.action}</span>
+                    <ExternalLink className="h-3.5 w-3.5" />
+                  </a>
+                </div>
+              );
+            })}
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#15803D]/30 bg-[#F0FDF4] p-5 dark:border-[#22C55E]/35 dark:bg-[#052E16]/45">
@@ -822,7 +819,7 @@ export default function Schemes() {
                 >
                   {KVK_STATES.map((st) => (
                     <option key={st} value={st}>
-                      {st}
+                      {localizeKvkState(st, language)}
                     </option>
                   ))}
                 </select>
@@ -839,21 +836,23 @@ export default function Schemes() {
             </div>
 
             <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
-              {filteredKvks.map((kvk) => (
+              {filteredKvks.map((kvk) => {
+                const kLoc = localizeKvkEntry(kvk, language);
+                return (
                 <div
                   key={kvk.id}
                   className="flex flex-col justify-between rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4 dark:border-[#1E293B] dark:bg-[#0B1120]"
                 >
                   <div>
                     <span className="inline-flex items-center rounded-md bg-[#0F2A4A]/10 px-2 py-0.5 text-[10px] font-bold text-[#0F2A4A] dark:bg-[#38BDF8]/15 dark:text-[#38BDF8]">
-                      {kvk.state} • {kvk.district}
+                      {kLoc.state} • {kLoc.district}
                     </span>
                     <h4 className="mt-1.5 text-sm font-extrabold text-[#0F172A] dark:text-[#F1F5F9]">
-                      {kvk.name}
+                      {kLoc.name}
                     </h4>
-                    <p className="mt-1 text-[11px] text-[#475569] dark:text-[#94A3B8]">{kvk.address}</p>
+                    <p className="mt-1 text-[11px] text-[#475569] dark:text-[#94A3B8]">{kLoc.address}</p>
                     <p className="mt-1 text-[10px] font-semibold text-[#15803D] dark:text-[#86EFAC]">
-                      {kvk.specialty}
+                      {kLoc.specialty}
                     </p>
                   </div>
                   <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#E2E8F0] pt-2.5 dark:border-[#1E293B]">
@@ -875,7 +874,8 @@ export default function Schemes() {
                     </a>
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           </div>
 
@@ -885,14 +885,14 @@ export default function Schemes() {
                 {t('khasraCardTitle')}
               </h3>
               <p className="mt-1 text-xs text-[#475569] dark:text-[#94A3B8]">
-                Zoom your village to 16×–20× on Satellite Hybrid, mark plot corners (Acres/Hectares/Bigha/Dismil), save to your {t('passbookTitle')}, and jump straight to your State Bhulekh portal.
+                {sp.khasraLinkDesc}
               </p>
             </div>
             <Link
               to="/map#khasra"
               className="inline-flex items-center gap-2 rounded-xl bg-[#0F2A4A] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#173a66] dark:bg-[#38BDF8] dark:text-[#0B1120]"
             >
-              Open B1 / Khasra Mapper →
+              {sp.openKhasraBtn}
             </Link>
           </div>
         </div>
@@ -907,7 +907,7 @@ export default function Schemes() {
               <div className="flex items-start justify-between">
                 <div>
                   <span className="text-[11px] font-bold uppercase tracking-wider">
-                    Live Spray Window — {location.name}
+                    {sp.liveSprayWindowPrefix} — {location.name}
                   </span>
                   <h2 className="mt-1 flex items-center gap-2 text-2xl font-extrabold">
                     <spraySafety.Icon className="h-6 w-6" />
@@ -957,7 +957,7 @@ export default function Schemes() {
             <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3 text-xs">
               <label className="block">
                 <span className="mb-1 block font-semibold text-[#0F172A] dark:text-[#E2E8F0]">
-                  Crop {showHi ? '(फ़सल)' : ''}
+                  {sp.cropFieldLabel}
                 </span>
                 <select
                   value={calcCropId}
@@ -966,7 +966,7 @@ export default function Schemes() {
                 >
                   {CALC_CROPS.map((c) => (
                     <option key={c.id} value={c.id}>
-                      {language === 'hi' ? c.hindi : showHi ? `${c.name} (${c.hindi})` : c.name}
+                      {sp.crops[c.id] ?? c.name}
                     </option>
                   ))}
                 </select>
@@ -974,7 +974,7 @@ export default function Schemes() {
 
               <label className="block">
                 <span className="mb-1 block font-semibold text-[#0F172A] dark:text-[#E2E8F0]">
-                  Farm Area
+                  {sp.farmAreaLabel}
                 </span>
                 <input
                   type="number"
@@ -1001,9 +1001,9 @@ export default function Schemes() {
                   onChange={(e) => setCalcUnit(e.target.value as 'Acres' | 'Bigha' | 'Hectares')}
                   className="w-full rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] px-3 py-2.5 text-sm font-semibold text-[#0F172A] dark:border-[#334155] dark:bg-[#0B1120] dark:text-[#F1F5F9]"
                 >
-                  <option value="Acres">Acres</option>
-                  <option value="Bigha">Bigha (standard ~0.25 ha)</option>
-                  <option value="Hectares">Hectares</option>
+                  <option value="Acres">{sp.acres}</option>
+                  <option value="Bigha">{sp.bighaOpt}</option>
+                  <option value="Hectares">{sp.hectares}</option>
                 </select>
               </label>
             </div>
@@ -1015,7 +1015,7 @@ export default function Schemes() {
                   {calcResult.ureaKg} kg
                 </p>
                 <p className="text-[11px] font-semibold text-[#15803D] dark:text-[#22C55E]">
-                  ~{calcResult.ureaBags} bags
+                  ~{calcResult.ureaBags} {sp.bagsWord}
                 </p>
               </div>
               <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 text-center dark:border-[#1E293B] dark:bg-[#0B1120]">
@@ -1024,7 +1024,7 @@ export default function Schemes() {
                   {calcResult.dapKg} kg
                 </p>
                 <p className="text-[11px] font-semibold text-[#15803D] dark:text-[#22C55E]">
-                  ~{calcResult.dapBags} bags
+                  ~{calcResult.dapBags} {sp.bagsWord}
                 </p>
               </div>
               <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 text-center dark:border-[#1E293B] dark:bg-[#0B1120]">
@@ -1033,7 +1033,7 @@ export default function Schemes() {
                   {calcResult.mopKg} kg
                 </p>
                 <p className="text-[11px] font-semibold text-[#15803D] dark:text-[#22C55E]">
-                  ~{calcResult.mopBags} bags
+                  ~{calcResult.mopBags} {sp.bagsWord}
                 </p>
               </div>
               <div className="rounded-xl border border-[#15803D]/30 bg-[#F0FDF4] p-3.5 text-center dark:border-[#22C55E]/35 dark:bg-[#052E16]/45">
@@ -1042,14 +1042,14 @@ export default function Schemes() {
                   {calcResult.seedKg} kg
                 </p>
                 <p className="text-[11px] font-semibold text-[#475569] dark:text-[#CBD5E1]">
-                  Area: {calcResult.ha} ha
+                  {sp.areaPrefix}: {calcResult.ha} {sp.haShort}
                 </p>
               </div>
             </div>
 
             <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3 text-xs dark:border-[#1E293B] dark:bg-[#0B1120]">
               <span className="font-semibold text-[#475569] dark:text-[#94A3B8]">
-                Estimated Fertilizer Cost (full rounded bags):
+                {sp.estFertCostLabel}
               </span>
               <span className="text-lg font-extrabold text-[#15803D] dark:text-[#22C55E]">
                 ₹{calcResult.estCost.toLocaleString('en-IN')}
@@ -1065,16 +1065,15 @@ export default function Schemes() {
           <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
             <div>
               <h2 className="text-lg font-extrabold text-[#0F2A4A] dark:text-[#38BDF8]">
-                {t('mspTitle')}
+                {sp.mspTitle}
               </h2>
               <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
-                Reference Government MSP rates (₹/quintal). Actual mandi prices and yields vary by
-                district, variety, and weather.
+                {sp.mspSub}
               </p>
             </div>
             <label className="text-xs">
               <span className="mb-1 block font-bold text-[#0F172A] dark:text-[#E2E8F0]">
-                Estimate for Area (Acres)
+                {sp.estAreaAcresLabel}
               </span>
               <input
                 type="number"
@@ -1098,11 +1097,11 @@ export default function Schemes() {
               <thead className="border-b border-[#E2E8F0] text-[#475569] dark:border-[#1E293B] dark:text-[#94A3B8]">
                 <tr>
                   <th className="py-2.5 pr-3 font-semibold">{sf.mspColCrop}</th>
-                  <th className="px-3 py-2.5 font-semibold">Season</th>
+                  <th className="px-3 py-2.5 font-semibold">{sp.colSeason}</th>
                   <th className="px-3 py-2.5 font-semibold">{sf.mspColPrice}</th>
-                  <th className="px-3 py-2.5 font-semibold">Avg Yield / Acre</th>
-                  <th className="px-3 py-2.5 font-semibold">Est. Revenue</th>
-                  <th className="px-3 py-2.5 font-semibold">Est. Input Cost</th>
+                  <th className="px-3 py-2.5 font-semibold">{sp.colYield}</th>
+                  <th className="px-3 py-2.5 font-semibold">{sp.colRevenue}</th>
+                  <th className="px-3 py-2.5 font-semibold">{sp.colInputCost}</th>
                   <th className="py-2.5 pl-3 font-semibold">{sf.estProfitLabel}</th>
                 </tr>
               </thead>
@@ -1114,14 +1113,11 @@ export default function Schemes() {
                   return (
                     <tr key={c.id}>
                       <td className="py-3 pr-3 font-bold text-[#0F172A] dark:text-[#F1F5F9]">
-                        {language === 'hi' ? c.hindi : c.name}
-                        {language === 'bi' && (
-                          <span className="font-normal text-[#475569] dark:text-[#94A3B8]">
-                            {' '}({c.hindi})
-                          </span>
-                        )}
+                        {sp.crops[c.id] ?? c.name}
                       </td>
-                      <td className="px-3 py-3 text-[#475569] dark:text-[#CBD5E1]">{c.season}</td>
+                      <td className="px-3 py-3 text-[#475569] dark:text-[#CBD5E1]">
+                        {c.season === 'Rabi' ? sp.seasonRabi : sp.seasonKharif}
+                      </td>
                       <td className="px-3 py-3 font-bold text-[#0F2A4A] dark:text-[#38BDF8]">
                         ₹{c.mspPerQtl.toLocaleString('en-IN')}
                         {c.isMarketRef && (
@@ -1131,7 +1127,7 @@ export default function Schemes() {
                         )}
                       </td>
                       <td className="px-3 py-3 text-[#475569] dark:text-[#CBD5E1]">
-                        {c.yieldQtlPerAcre} qtl
+                        {c.yieldQtlPerAcre} {sp.qtlUnit}
                       </td>
                       <td className="px-3 py-3 font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                         ₹{gross.toLocaleString('en-IN')}

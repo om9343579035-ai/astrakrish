@@ -23,6 +23,7 @@ import {
 import { useAppMode } from '../context/ModeContext';
 import { useActiveLocation } from '../context/LocationContext';
 import { useLanguage } from '../context/LanguageContext';
+import { HOME_FOOTER_PACKS } from '../i18n/part2/homeFooterPacks';
 import {
   POPULAR_INDIA_LOCATIONS,
   isCoordinateLabel,
@@ -41,6 +42,7 @@ export default function Home() {
   const navigate = useNavigate();
   const { isFarmer, setMode } = useAppMode();
   const { t, meta, language } = useLanguage();
+  const hp = HOME_FOOTER_PACKS[language];
   const { recentSearches, addRecentSearch, removeRecentSearch, clearRecentSearches } =
     useActiveLocation();
   const [voiceListening, setVoiceListening] = useState(false);
@@ -166,7 +168,7 @@ export default function Home() {
       rec.start();
     } catch {
       setVoiceListening(false);
-      setVoiceNote('Could not start microphone. Please type your question in Crop Doctor.');
+      setVoiceNote(hp.micStartFail);
     }
   };
 
@@ -223,9 +225,7 @@ export default function Home() {
       handleChoosePlace(matches[0]);
       return;
     }
-    setSearchError(
-      `No Indian location found matching "${trimmed}". Check the city/state spelling or try a 6-digit pincode.`
-    );
+    setSearchError(hp.errNotFound.replace('{q}', trimmed));
   };
 
   const handleQuickCity = (name: string, lat: number, lon: number, state = 'India') => {
@@ -252,15 +252,15 @@ export default function Home() {
         <div className="mx-auto max-w-4xl text-center">
           <div className="inline-flex items-center gap-2 rounded-full border border-[#0F2A4A]/15 bg-[#0F2A4A]/5 px-3.5 py-1.5 text-xs font-semibold text-[#0F2A4A] dark:border-[#38BDF8]/30 dark:bg-[#38BDF8]/10 dark:text-[#38BDF8]">
             <Satellite className="h-3.5 w-3.5" />
-            <span>{t('homeBadge')}</span>
+            <span>{hp.homeBadge}</span>
           </div>
 
           <h1 className="mt-6 text-3xl font-extrabold leading-tight tracking-tight text-[#0F172A] sm:text-4xl md:text-5xl dark:text-[#F1F5F9]">
-            {t('homeHeroTitle')}
+            {hp.heroTitle}
           </h1>
 
           <p className="mx-auto mt-4 max-w-2xl text-base leading-relaxed text-[#475569] dark:text-[#94A3B8]">
-            {t('homeHeroSubtitle')}
+            {hp.heroSubtitle}
           </p>
 
           {/* All-India 300ms Debounced Autocomplete Search Bar */}
@@ -359,7 +359,7 @@ export default function Home() {
             {showDropdown && displayedResults.length > 0 && (
               <div className="absolute left-0 right-0 top-full z-[900] mt-2 max-h-72 overflow-y-auto rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-2 shadow-xl dark:border-[#1E293B] dark:bg-[#111827]">
                 <div className="flex items-center justify-between px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8]">
-                  <span>India Geocoder</span>
+                  <span>{hp.geocoderHeading}</span>
                   <button
                     type="button"
                     onClick={() => setShowDropdown(false)}
@@ -439,7 +439,7 @@ export default function Home() {
 
           {/* Popular Indian Agri Hubs */}
           <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-xs">
-            <span className="font-medium text-[#475569] dark:text-[#94A3B8]">{t('homeQuickJump')}</span>
+            <span className="font-medium text-[#475569] dark:text-[#94A3B8]">{hp.quickJump}</span>
             {POPULAR_INDIA_LOCATIONS.slice(0, 5).map((city) => (
               <button
                 key={city.name}
@@ -448,7 +448,7 @@ export default function Home() {
                 className="inline-flex items-center gap-1 rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1 font-medium text-[#0F172A] transition hover:border-[#15803D]/40 hover:bg-[#15803D]/5 hover:text-[#15803D] dark:border-[#1E293B] dark:bg-[#0B1120] dark:text-[#CBD5E1] dark:hover:border-[#22C55E]/40 dark:hover:text-[#22C55E]"
               >
                 <MapPin className="h-3 w-3 text-[#15803D] dark:text-[#22C55E]" />
-                {city.name}
+                {hp.cities[city.name] ?? city.name}
               </button>
             ))}
           </div>
@@ -467,31 +467,31 @@ export default function Home() {
               <Sprout className="h-6 w-6" />
             </div>
             <span className="mt-4 inline-block rounded-md bg-[#15803D]/10 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[#15803D] dark:bg-[#22C55E]/15 dark:text-[#22C55E]">
-              {t('homeFarmerBadge')}
+              {hp.farmerBadge}
             </span>
             <h2 className="mt-2 text-xl font-bold text-[#0F172A] dark:text-[#F1F5F9]">
-              {t('homeFarmerTitle')}
+              {hp.farmerTitle}
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-[#475569] dark:text-[#94A3B8]">
-              {t('homeFarmerDesc')}
+              {hp.farmerDesc}
             </p>
             <ul className="mt-4 space-y-1.5 text-xs text-[#475569] dark:text-[#CBD5E1]">
               <li className="flex items-center gap-2">
                 <CheckCircle2 className="h-4 w-4 text-[#15803D] dark:text-[#22C55E]" />
-                {t('weatherCardTitle')} &amp; {t('rain48hTitle')}
+                {hp.farmerBullet1}
               </li>
               <li className="flex items-center gap-2">
                 <CheckCircle2 className="h-4 w-4 text-[#15803D] dark:text-[#22C55E]" />
-                {t('irrigateCardTitle')} &amp; {t('weekPlanTitle')}
+                {hp.farmerBullet2}
               </li>
               <li className="flex items-center gap-2">
                 <CheckCircle2 className="h-4 w-4 text-[#15803D] dark:text-[#22C55E]" />
-                {t('khasraCardTitle')}
+                {hp.farmerBullet3}
               </li>
             </ul>
           </div>
           <span className="mt-6 inline-flex items-center gap-2 rounded-lg bg-[#15803D] px-4 py-2.5 text-sm font-bold text-white transition group-hover:bg-[#166534] dark:bg-[#22C55E] dark:text-[#0B1120]">
-            {t('homeFarmerCta')}
+            {hp.farmerCta}
             <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
           </span>
         </button>
@@ -506,31 +506,31 @@ export default function Home() {
               <Radar className="h-6 w-6" />
             </div>
             <span className="mt-4 inline-block rounded-md bg-[#0F2A4A]/10 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[#0F2A4A] dark:bg-[#38BDF8]/15 dark:text-[#38BDF8]">
-              {t('homeScientistBadge')}
+              {hp.scientistBadge}
             </span>
             <h2 className="mt-2 text-xl font-bold text-[#0F172A] dark:text-[#F1F5F9]">
-              {t('homeScientistTitle')}
+              {hp.scientistTitle}
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-[#475569] dark:text-[#94A3B8]">
-              {t('homeScientistDesc')}
+              {hp.scientistDesc}
             </p>
             <ul className="mt-4 space-y-1.5 text-xs text-[#475569] dark:text-[#CBD5E1]">
               <li className="flex items-center gap-2">
                 <CheckCircle2 className="h-4 w-4 text-[#0F2A4A] dark:text-[#38BDF8]" />
-                {t('sarPhysicsTitle')}
+                {hp.scientistBullet1}
               </li>
               <li className="flex items-center gap-2">
                 <CheckCircle2 className="h-4 w-4 text-[#0F2A4A] dark:text-[#38BDF8]" />
-                {t('measureAreaLabel')} (ha / {t('acres')})
+                {hp.scientistBullet2}
               </li>
               <li className="flex items-center gap-2">
                 <CheckCircle2 className="h-4 w-4 text-[#0F2A4A] dark:text-[#38BDF8]" />
-                {t('cloudSimOn')} &amp; {t('sarOnLabel')}
+                {hp.scientistBullet3}
               </li>
             </ul>
           </div>
           <span className="mt-6 inline-flex items-center gap-2 rounded-lg bg-[#0F2A4A] px-4 py-2.5 text-sm font-bold text-white transition group-hover:bg-[#173a66] dark:bg-[#38BDF8] dark:text-[#0B1120]">
-            {t('homeScientistCta')}
+            {hp.scientistCta}
             <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
           </span>
         </button>
@@ -540,30 +540,30 @@ export default function Home() {
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {[
           {
-            value: '15–25%',
-            label: t('homeMetric1Label'),
-            sub: 'FAO-56 ET₀',
+            value: hp.m1Val,
+            label: hp.m1Label,
+            sub: hp.m1Sub,
             icon: Droplets,
             accent: 'text-[#15803D] bg-[#15803D]/10 dark:text-[#22C55E] dark:bg-[#22C55E]/15',
           },
           {
-            value: '7–14 Days',
-            label: t('homeMetric2Label'),
-            sub: 'NDMI + NDVI',
+            value: hp.m2Val,
+            label: hp.m2Label,
+            sub: hp.m2Sub,
             icon: AlertTriangle,
             accent: 'text-[#D97706] bg-[#D97706]/10 dark:text-[#FBBF24] dark:bg-[#F59E0B]/15',
           },
           {
-            value: '26 Crops',
-            label: t('homeMetric3Label'),
-            sub: 'Open-Meteo + USDA-SCS',
+            value: hp.m3Val,
+            label: hp.m3Label,
+            sub: hp.m3Sub,
             icon: Award,
             accent: 'text-[#0F2A4A] bg-[#0F2A4A]/10 dark:text-[#38BDF8] dark:bg-[#38BDF8]/15',
           },
           {
-            value: 'All-Weather',
-            label: t('homeMetric4Label'),
-            sub: 'Sentinel-1 VV/VH',
+            value: hp.m4Val,
+            label: hp.m4Label,
+            sub: hp.m4Sub,
             icon: CloudOff,
             accent: 'text-[#0F2A4A] bg-[#0F2A4A]/10 dark:text-[#38BDF8] dark:bg-[#38BDF8]/15',
           },
@@ -596,11 +596,10 @@ export default function Home() {
         <div className="max-w-2xl space-y-1">
           <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#0F2A4A] dark:text-[#38BDF8]">
             <ShieldCheck className="h-4 w-4 text-[#15803D] dark:text-[#22C55E]" />
-            <span>Tawa–Sehore Pilot (Madhya Pradesh) + All-India Open Coverage</span>
+            <span>{hp.pilotStripTitle}</span>
           </div>
           <p className="text-sm text-[#475569] dark:text-[#94A3B8]">
-            Built with pilot polygons in Narmadapuram &amp; Sehore (MP) and a 3-tier Indian village /
-            pincode geocoder fused with live Open-Meteo weather across India.
+            {hp.pilotStripDesc}
           </p>
         </div>
         <Link
@@ -608,7 +607,7 @@ export default function Home() {
           onClick={() => setMode('scientist')}
           className="inline-flex items-center gap-2 rounded-xl border border-[#0F2A4A]/20 bg-[#F8FAFC] px-4 py-2.5 text-xs font-bold text-[#0F2A4A] transition hover:bg-[#0F2A4A] hover:text-white dark:border-[#38BDF8]/30 dark:bg-[#0B1120] dark:text-[#38BDF8] dark:hover:bg-[#38BDF8] dark:hover:text-[#0B1120]"
         >
-          <span>{t('homeExploreLab')}</span>
+          <span>{hp.exploreLab}</span>
           <ArrowRight className="h-3.5 w-3.5" />
         </Link>
       </section>
