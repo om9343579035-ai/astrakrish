@@ -86,11 +86,26 @@ async function parseError(res: Response): Promise<string> {
   return `Request failed (${res.status})`;
 }
 
+export interface ApiFetchRetryOptions {
+  retries?: number;
+  onWakingUp?: (attempt: number) => void;
+}
+
+function isRetryableStatus(status: number): boolean {
+  return status === 502 || status === 503 || status === 504;
+}
+
+function sleepMs(ms: number): Promise<void> {
+  return new Promise((resolve) => window.setTimeout(resolve, ms));
+}
+
 async function apiFetch<T>(
   path: string,
   options: RequestInit = {},
-  token?: string | null
+  token?: string | null,
+  retryOpts: ApiFetchRetryOptions = {}
 ): Promise<T> {
+  const maxRetries = retryOpts.retries ?? 0;
   const headers = new Headers(options.headers);
   if (options.body && !(options.body instanceof FormData) && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
@@ -98,42 +113,76 @@ async function apiFetch<T>(
   if (token) {
     headers.set('Authorization', `Bearer ${token}`);
   }
-  const controller = new AbortController();
-  const timer = window.setTimeout(() => controller.abort(), 60000);
-  try {
-    const res = await fetch(`${API_BASE_URL}${path}`, {
-      ...options,
-      headers,
-      signal: options.signal ?? controller.signal,
-    });
-    if (!res.ok) {
-      throw new Error(await parseError(res));
-    }
-    return (await res.json()) as T;
-  } catch (err) {
-    if (err instanceof DOMException && err.name === 'AbortError') {
-      throw new Error('Server is waking up (cold start timeout). Please retry in a few seconds.', {
-        cause: err,
+
+  let lastError: unknown = null;
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 35000);
+    try {
+      const res = await fetch(`${API_BASE_URL}${path}`, {
+        ...options,
+        headers,
+        signal: options.signal ?? controller.signal,
       });
+      if (!res.ok) {
+        if (attempt < maxRetries && isRetryableStatus(res.status)) {
+          retryOpts.onWakingUp?.(attempt + 1);
+          await sleepMs(2500 * (attempt + 1));
+          continue;
+        }
+        throw new Error(await parseError(res));
+      }
+      return (await res.json()) as T;
+    } catch (err) {
+      lastError = err;
+      const isTimeout = err instanceof DOMException && err.name === 'AbortError';
+      const isNetworkErr =
+        err instanceof TypeError || /failed to fetch|networkerror|load failed/i.test(String(err));
+      if (attempt < maxRetries && (isTimeout || isNetworkErr)) {
+        retryOpts.onWakingUp?.(attempt + 1);
+        await sleepMs(2500 * (attempt + 1));
+        continue;
+      }
+      if (isTimeout || isNetworkErr) {
+        throw new Error('NETWORK_COLD_START', { cause: err });
+      }
+      throw err;
+    } finally {
+      window.clearTimeout(timer);
     }
-    throw err;
-  } finally {
-    window.clearTimeout(timer);
   }
+  throw lastError instanceof Error ? lastError : new Error('NETWORK_COLD_START');
 }
 
 export const authApi = {
-  register: (payload: { name: string; email: string; password: string }) =>
-    apiFetch<AuthResponse>('/api/auth/register', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    }),
-  login: (payload: { email: string; password: string }) =>
-    apiFetch<AuthResponse>('/api/auth/login', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    }),
-  me: (token: string) => apiFetch<{ user: UserProfile }>('/api/auth/me', { method: 'GET' }, token),
+  register: (
+    payload: { name: string; email: string; password: string },
+    onWakingUp?: (attempt: number) => void
+  ) =>
+    apiFetch<AuthResponse>(
+      '/api/auth/register',
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      },
+      null,
+      { retries: 2, onWakingUp }
+    ),
+  login: (
+    payload: { email: string; password: string },
+    onWakingUp?: (attempt: number) => void
+  ) =>
+    apiFetch<AuthResponse>(
+      '/api/auth/login',
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      },
+      null,
+      { retries: 2, onWakingUp }
+    ),
+  me: (token: string) =>
+    apiFetch<{ user: UserProfile }>('/api/auth/me', { method: 'GET' }, token, { retries: 1 }),
   updatePreferences: (
     token: string,
     payload: {

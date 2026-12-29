@@ -35,7 +35,7 @@ export interface LanguageMeta {
 export const LANGUAGE_LIST: LanguageMeta[] = [
   { code: 'en', nativeLabel: 'English', englishLabel: 'English', shortLabel: 'EN', backendName: 'English', speechLocale: 'en-IN', subtitle: 'Pure English interface & voice' },
   { code: 'hi', nativeLabel: 'हिंदी', englishLabel: 'Hindi', shortLabel: 'हिंदी', backendName: 'Hindi', speechLocale: 'hi-IN', subtitle: 'शुद्ध देवनागरी हिंदी' },
-  { code: 'hinglish', nativeLabel: 'Hinglish', englishLabel: 'Hinglish', shortLabel: 'Hi-En', backendName: 'Hinglish', speechLocale: 'en-IN', subtitle: 'Roman Hindi + English (easy)' },
+  { code: 'hinglish', nativeLabel: 'Hinglish', englishLabel: 'Hinglish', shortLabel: 'Hi-En', backendName: 'Hinglish', speechLocale: 'hi-IN', subtitle: 'Roman Hindi + English (easy)' },
   { code: 'bi', nativeLabel: 'हिंदी + English', englishLabel: 'Bilingual', shortLabel: 'द्वि/Bi', backendName: 'Hindi + English', speechLocale: 'hi-IN', subtitle: 'Dual Hindi & English labels' },
   { code: 'mr', nativeLabel: 'मराठी', englishLabel: 'Marathi', shortLabel: 'मराठी', backendName: 'Marathi', speechLocale: 'mr-IN', subtitle: 'महाराष्ट्रासाठी मराठी' },
   { code: 'pa', nativeLabel: 'ਪੰਜਾਬੀ', englishLabel: 'Punjabi', shortLabel: 'ਪੰਜਾਬੀ', backendName: 'Punjabi', speechLocale: 'pa-IN', subtitle: 'ਪੰਜਾਬ ਲਈ ਪੰਜਾਬੀ' },

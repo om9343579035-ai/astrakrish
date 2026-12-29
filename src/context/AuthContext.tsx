@@ -23,8 +23,13 @@ interface AuthContextValue {
   token: string | null;
   isAuthenticated: boolean;
   loading: boolean;
-  login: (email: string, password: string) => Promise<void>;
-  register: (name: string, email: string, password: string) => Promise<void>;
+  login: (email: string, password: string, onWakingUp?: (attempt: number) => void) => Promise<void>;
+  register: (
+    name: string,
+    email: string,
+    password: string,
+    onWakingUp?: (attempt: number) => void
+  ) => Promise<void>;
   logout: () => void;
   updatePreferences: (prefs: {
     preferred_mode?: AppMode;
@@ -89,8 +94,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [applyUserPrefs]);
 
   const login = useCallback(
-    async (email: string, password: string) => {
-      const res = await authApi.login({ email, password });
+    async (email: string, password: string, onWakingUp?: (attempt: number) => void) => {
+      const res = await authApi.login({ email, password }, onWakingUp);
       setStoredToken(res.access_token);
       setToken(res.access_token);
       setUser(res.user);
@@ -100,8 +105,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const register = useCallback(
-    async (name: string, email: string, password: string) => {
-      const res = await authApi.register({ name, email, password });
+    async (
+      name: string,
+      email: string,
+      password: string,
+      onWakingUp?: (attempt: number) => void
+    ) => {
+      const res = await authApi.register({ name, email, password }, onWakingUp);
       setStoredToken(res.access_token);
       setToken(res.access_token);
       setUser(res.user);

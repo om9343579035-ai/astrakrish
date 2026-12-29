@@ -20,6 +20,7 @@ export interface CurrentWeatherSnapshot {
   weatherCode: number;
   conditionEn: string;
   conditionHi: string;
+  conditionHinglish: string;
 }
 
 export interface IrrigationSummary {
@@ -40,16 +41,16 @@ export interface IrrigationSummary {
   daily: DailyWaterBalance[];
 }
 
-function decodeWmoWeather(code: number): { en: string; hi: string } {
-  if (code === 0) return { en: 'Clear Sky', hi: 'साफ़ आसमान' };
-  if (code === 1 || code === 2) return { en: 'Partly Cloudy', hi: 'हल्के बादल' };
-  if (code === 3) return { en: 'Overcast', hi: 'घने बादल' };
-  if (code === 45 || code === 48) return { en: 'Fog / Mist', hi: 'कोहरा / धुंध' };
-  if (code >= 51 && code <= 57) return { en: 'Light Drizzle', hi: 'हल्की बूंदाबांदी' };
-  if (code >= 61 && code <= 67) return { en: 'Rain Showers', hi: 'बारिश' };
-  if (code >= 80 && code <= 82) return { en: 'Scattered Showers', hi: 'छिटपुट वर्षा' };
-  if (code >= 95) return { en: 'Thunderstorm', hi: 'आंधी-तूफ़ान व बारिश' };
-  return { en: 'Fair Weather', hi: 'सामान्य मौसम' };
+function decodeWmoWeather(code: number): { en: string; hi: string; hinglish: string } {
+  if (code === 0) return { en: 'Clear Sky', hi: 'साफ़ आसमान', hinglish: 'Saaf Aasman' };
+  if (code === 1 || code === 2) return { en: 'Partly Cloudy', hi: 'हल्के बादल', hinglish: 'Halke Badal' };
+  if (code === 3) return { en: 'Overcast', hi: 'घने बादल', hinglish: 'Ghane Badal' };
+  if (code === 45 || code === 48) return { en: 'Fog / Mist', hi: 'कोहरा / धुंध', hinglish: 'Kohra / Dhundh' };
+  if (code >= 51 && code <= 57) return { en: 'Light Drizzle', hi: 'हल्की बूंदाबांदी', hinglish: 'Halki Boondabandi' };
+  if (code >= 61 && code <= 67) return { en: 'Rain Showers', hi: 'बारिश', hinglish: 'Barish' };
+  if (code >= 80 && code <= 82) return { en: 'Scattered Showers', hi: 'छिटपुट वर्षा', hinglish: 'Chhitput Barish' };
+  if (code >= 95) return { en: 'Thunderstorm', hi: 'आंधी-तूफ़ान व बारिश', hinglish: 'Aandhi-Toofan & Barish' };
+  return { en: 'Fair Weather', hi: 'सामान्य मौसम', hinglish: 'Saamanya Mausam' };
 }
 
 interface OpenMeteoResponse {
@@ -133,6 +134,7 @@ export async function fetch8DayWaterBalance(
       weatherCode,
       conditionEn: cond.en,
       conditionHi: cond.hi,
+      conditionHinglish: cond.hinglish,
     };
 
     return buildSummary(daily, smi, current, 'Live Open-Meteo API');
@@ -155,6 +157,7 @@ export async function fetch8DayWaterBalance(
       weatherCode: 1,
       conditionEn: 'Partly Cloudy',
       conditionHi: 'हल्के बादल',
+      conditionHinglish: 'Halke Badal',
     };
     return buildSummary(fallbackDaily, smi, fallbackCurrent, 'Offline Fallback Model');
   }

@@ -215,6 +215,7 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+    expose_headers=["X-TTS-Voice", "X-TTS-Lang", "X-TTS-Engine"],
 )
 
 # Sliding-window in-memory per-IP rate limiter (memory-capped for 512 MB instances)
@@ -742,18 +743,103 @@ async def crop_doctor(request: Request) -> CropDoctorResponse:
 
 # ==================== Neural Text-to-Speech (edge-tts + gTTS fallback) ====================
 
-TTS_VOICE_MAP = {
-    "Hindi": ("hi-IN-SwaraNeural", "hi"),
-    "English": ("en-IN-NeerjaNeural", "en"),
-    "Hinglish": ("en-IN-NeerjaNeural", "en"),
-    "Hindi + English": ("hi-IN-SwaraNeural", "hi"),
-    "Marathi": ("mr-IN-AarohiNeural", "mr"),
-    "Punjabi": ("pa-IN-OjasNeural", "pa"),
-    "Tamil": ("ta-IN-PallaviNeural", "ta"),
-    "Telugu": ("te-IN-ShrutiNeural", "te"),
-    "Bengali": ("bn-IN-TanishaaNeural", "bn"),
-    "Gujarati": ("gu-IN-DhwaniNeural", "gu"),
+# Tuple: (edge_neural_voice, gtts_lang_code, canonical_lang_code)
+TTS_VOICE_MAP: Dict[str, tuple[str, str, str]] = {
+    "hindi": ("hi-IN-SwaraNeural", "hi", "hi"),
+    "hi": ("hi-IN-SwaraNeural", "hi", "hi"),
+    "english": ("en-IN-NeerjaNeural", "en", "en"),
+    "en": ("en-IN-NeerjaNeural", "en", "en"),
+    # Hinglish & Bilingual use hi-IN-SwaraNeural so Devanagari + English + numbers speak fluently
+    "hinglish": ("hi-IN-SwaraNeural", "hi", "hinglish"),
+    "hindi + english": ("hi-IN-SwaraNeural", "hi", "hi-en"),
+    "hi-en": ("hi-IN-SwaraNeural", "hi", "hi-en"),
+    "bi": ("hi-IN-SwaraNeural", "hi", "hi-en"),
+    "marathi": ("mr-IN-AarohiNeural", "mr", "mr"),
+    "mr": ("mr-IN-AarohiNeural", "mr", "mr"),
+    # edge-tts has no pa-IN-* neural voice; transliterate Gurmukhi -> Devanagari for hi-IN-SwaraNeural
+    "punjabi": ("hi-IN-SwaraNeural", "pa", "pa"),
+    "pa": ("hi-IN-SwaraNeural", "pa", "pa"),
+    "tamil": ("ta-IN-PallaviNeural", "ta", "ta"),
+    "ta": ("ta-IN-PallaviNeural", "ta", "ta"),
+    "telugu": ("te-IN-ShrutiNeural", "te", "te"),
+    "te": ("te-IN-ShrutiNeural", "te", "te"),
+    "bengali": ("bn-IN-TanishaaNeural", "bn", "bn"),
+    "bn": ("bn-IN-TanishaaNeural", "bn", "bn"),
+    "gujarati": ("gu-IN-DhwaniNeural", "gu", "gu"),
+    "gu": ("gu-IN-DhwaniNeural", "gu", "gu"),
 }
+
+# Exact Gurmukhi (U+0A00..U+0A7F) -> Devanagari (U+0900..U+097F) character map
+# Special handling for Tippi (ੰ -> ं), Addak (ੱ -> gemination halant), and extra Punjabi letters
+_GURMUKHI_SPECIAL_MAP = {
+    "\u0A59": "ख़",  # ਖ਼
+    "\u0A5A": "ग़",  # ਗ਼
+    "\u0A5B": "ज़",  # ਜ਼
+    "\u0A5C": "ड़",  # ੜ
+    "\u0A5E": "फ़",  # ਫ਼
+    "\u0A33": "ळ",   # ਲ਼
+    "\u0A36": "श",   # ਸ਼
+    "\u0A70": "ं",   # Tippi ੰ
+    "\u0A72": "इ",   # Iri ੲ
+    "\u0A73": "उ",   # Ura ੳ
+    "\u0A74": "ॐ",   # Ek Onkar ੴ
+    "\u0964": "।",
+    "\u0965": "॥",
+}
+
+_GURMUKHI_CONSONANTS = set(chr(cp) for cp in range(0x0A15, 0x0A3A)) | {
+    "\u0A59",
+    "\u0A5A",
+    "\u0A5B",
+    "\u0A5C",
+    "\u0A5E",
+}
+
+
+def transliterate_gurmukhi_to_devanagari(text: str) -> str:
+    """Convert Gurmukhi script cleanly to Devanagari so hi-IN-SwaraNeural speaks Punjabi smoothly."""
+    out: List[str] = []
+    n = len(text)
+    i = 0
+    while i < n:
+        ch = text[i]
+        # Handle Addak (ੱ, U+0A71): geminate following consonant using halant
+        if ch == "\u0A71":
+            if i + 1 < n and text[i + 1] in _GURMUKHI_CONSONANTS:
+                nxt = text[i + 1]
+                nxt_dev = _GURMUKHI_SPECIAL_MAP.get(nxt) or chr(ord(nxt) - 0x0100)
+                out.append(nxt_dev)
+                out.append("\u094D")  # Devanagari virama/halant
+            i += 1
+            continue
+        if ch in _GURMUKHI_SPECIAL_MAP:
+            out.append(_GURMUKHI_SPECIAL_MAP[ch])
+        elif 0x0A01 <= ord(ch) <= 0x0A6F:
+            out.append(chr(ord(ch) - 0x0100))
+        else:
+            out.append(ch)
+        i += 1
+    return "".join(out)
+
+
+def _detect_indic_voice_override(text: str, edge_voice: str) -> tuple[str, str]:
+    """Never send Devanagari/Indic script to an en-* voice (prevents silently dropping words)."""
+    if not edge_voice.startswith("en-"):
+        return edge_voice, ""
+    if re.search(r"[\u0A00-\u0A7F]", text):
+        return "hi-IN-SwaraNeural", "pa"
+    if re.search(r"[\u0900-\u097F]", text):
+        return "hi-IN-SwaraNeural", "hi"
+    if re.search(r"[\u0980-\u09FF]", text):
+        return "bn-IN-TanishaaNeural", "bn"
+    if re.search(r"[\u0A80-\u0AFF]", text):
+        return "gu-IN-DhwaniNeural", "gu"
+    if re.search(r"[\u0B80-\u0BFF]", text):
+        return "ta-IN-PallaviNeural", "ta"
+    if re.search(r"[\u0C00-\u0C7F]", text):
+        return "te-IN-ShrutiNeural", "te"
+    return edge_voice, ""
+
 
 _EMOJI_PATTERN = re.compile(
     "["
@@ -773,8 +859,8 @@ _EMOJI_PATTERN = re.compile(
 )
 
 
-def clean_text_for_tts(text: str) -> str:
-    """Strip Markdown syntax, LaTeX commands, dividers, bullet dashes, and emojis for natural speech."""
+def clean_text_for_tts(text: str, lang_code: str = "en") -> str:
+    """Strip Markdown/LaTeX/emojis and expand units for clear natural Indian-language speech."""
     cleaned = text
     cleaned = re.sub(r"```[\s\S]*?```", " ", cleaned)
     cleaned = re.sub(r"\$\$([\s\S]*?)\$\$", r" \1 ", cleaned)
@@ -788,6 +874,16 @@ def clean_text_for_tts(text: str) -> str:
     cleaned = re.sub(r"(?m)^\s*[-*•]\s+", "", cleaned)  # bullet markers
     cleaned = cleaned.replace("**", "").replace("*", "").replace("`", "").replace("_", " ")
     cleaned = cleaned.replace("---", " ").replace("--", " ")
+    # Expand common agri units cleanly
+    per_word = "prati" if lang_code in ("hi", "hinglish", "hi-en", "mr", "pa", "bn", "gu") else "per"
+    cleaned = re.sub(r"\bASTRAKRISH\b", "Astra Krish", cleaned, flags=re.IGNORECASE)
+    cleaned = re.sub(r"m³\s*/\s*ha", f"cubic meter {per_word} hectare", cleaned, flags=re.IGNORECASE)
+    cleaned = re.sub(r"°\s*C\b|℃", " degree Celsius", cleaned)
+    cleaned = re.sub(r"\bkm/h\b", "kilometer per hour", cleaned, flags=re.IGNORECASE)
+    cleaned = re.sub(r"(\d+(?:\.\d+)?)\s*mm\b", r"\1 millimeter", cleaned, flags=re.IGNORECASE)
+    cleaned = re.sub(r"(\d+(?:\.\d+)?)\s*%", r"\1 percent", cleaned)
+    join_word = "se" if lang_code in ("hi", "hinglish", "hi-en", "mr", "pa", "bn") else "to"
+    cleaned = re.sub(r"(\d+)\s*[–—-]\s*(\d+)", rf"\1 {join_word} \2", cleaned)
     cleaned = _EMOJI_PATTERN.sub("", cleaned)
     cleaned = re.sub(r"\s+", " ", cleaned).strip()
     return cleaned
@@ -801,21 +897,42 @@ class TTSRequest(BaseModel):
 @app.post("/api/tts")
 async def text_to_speech(payload: TTSRequest) -> Response:
     """
-    Generate natural Indian-language MP3 speech using edge-tts Neural voices,
+    Generate natural Indian-language MP3 speech using verified native edge-tts Neural voices
+    (with Gurmukhi -> Devanagari transliteration for Punjabi -> hi-IN-SwaraNeural),
     falling back automatically to gTTS in memory if edge-tts fails.
     """
-    cleaned = clean_text_for_tts(payload.text)
+    lang_key = (payload.language or "English").strip().lower()
+    edge_voice, gtts_lang, canonical_lang = TTS_VOICE_MAP.get(lang_key, TTS_VOICE_MAP["english"])
+
+    cleaned = clean_text_for_tts(payload.text, canonical_lang)
     if not cleaned:
         raise HTTPException(status_code=400, detail="No speakable text provided.")
 
-    lang_key = payload.language.strip() if payload.language else "English"
-    edge_voice, gtts_lang = TTS_VOICE_MAP.get(lang_key, TTS_VOICE_MAP["English"])
+    # Safety guard: NEVER feed Indic script to an en-* voice
+    override_voice, override_lang = _detect_indic_voice_override(cleaned, edge_voice)
+    if override_voice != edge_voice:
+        edge_voice = override_voice
+        if override_lang:
+            gtts_lang = override_lang
+
+    # Punjabi neural speech: transliterate Gurmukhi -> Devanagari for hi-IN-SwaraNeural
+    used_translit = False
+    edge_text = cleaned
+    if canonical_lang == "pa" or re.search(r"[\u0A00-\u0A7F]", cleaned):
+        edge_text = transliterate_gurmukhi_to_devanagari(cleaned)
+        used_translit = True
+
+    tts_headers = {
+        "X-TTS-Voice": edge_voice,
+        "X-TTS-Lang": canonical_lang,
+        "X-TTS-Engine": f"edge-tts:{edge_voice}" + ("(pa-translit)" if used_translit else ""),
+    }
 
     # Primary: edge-tts Neural voice
     try:
         import edge_tts  # type: ignore[import-not-found]
 
-        communicate = edge_tts.Communicate(text=cleaned, voice=edge_voice)
+        communicate = edge_tts.Communicate(text=edge_text, voice=edge_voice)
         audio_chunks: List[bytes] = []
         async for chunk in communicate.stream():
             if chunk.get("type") == "audio" and chunk.get("data"):
@@ -826,13 +943,13 @@ async def text_to_speech(payload: TTSRequest) -> Response:
         return Response(
             content=audio_bytes,
             media_type="audio/mpeg",
-            headers={"X-TTS-Engine": f"edge-tts:{edge_voice}"},
+            headers=tts_headers,
         )
     except Exception as exc:
         print(f"[TTS] edge-tts failed ({edge_voice}): {exc}. Falling back to gTTS ({gtts_lang})...", flush=True)
         traceback.print_exc()
 
-    # Fallback: gTTS in memory via BytesIO (offloaded to worker thread)
+    # Fallback: gTTS in memory via BytesIO (uses original script)
     def _run_gtts_sync() -> bytes:
         from gtts import gTTS  # type: ignore[import-not-found]
 
@@ -849,7 +966,11 @@ async def text_to_speech(payload: TTSRequest) -> Response:
         return Response(
             content=audio_bytes,
             media_type="audio/mpeg",
-            headers={"X-TTS-Engine": f"gtts:{gtts_lang}"},
+            headers={
+                "X-TTS-Voice": f"gtts:{gtts_lang}",
+                "X-TTS-Lang": canonical_lang,
+                "X-TTS-Engine": f"gtts:{gtts_lang}",
+            },
         )
     except Exception as exc:
         print(f"[TTS] gTTS fallback failed ({gtts_lang}): {exc}", flush=True)

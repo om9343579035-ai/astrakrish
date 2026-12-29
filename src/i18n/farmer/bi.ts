@@ -58,6 +58,7 @@ export const BI_FARMER: FarmerUiPack = {
     errEmail: 'Enter valid email / सही ईमेल लिखें।',
     errPassword: 'Min 8 chars / पासवर्ड कम से कम 8 अक्षर का हो।',
     errGeneric: 'Auth failed / लॉगिन असफल।',
+    wakingUpMsg: 'Server starting, please wait 15–30s / सर्वर शुरू हो रहा है, 15–30 सेकंड रुकें…',
     securityNote: 'PBKDF2-SHA256 & JWT security / सुरक्षित सत्र',
   },
   doctor: {
@@ -67,6 +68,7 @@ export const BI_FARMER: FarmerUiPack = {
     threadPlotLabel: 'Thread Plot / चैट स्थान:',
     slowWaitNotice: 'Slow AI response / सर्वर समय ले रहा है (35s guard)…',
     speedTooltip: 'Voice speed / आवाज़ गति',
+    welcomeMessage: 'ASTRAKRISH क्रॉप डॉक्टर में स्वागत है! अपनी भाषा चुनें, सवाल पूछें या फ़सल की फोटो/वीडियो अपलोड करें। (Welcome! Ask about crop health or upload a photo/short video.)',
   },
   schemes: {
     pmfbyBuilderTitle: 'PMFBY 72h Claim Kit / 72-घंटे साक्ष्य पत्रक',

@@ -58,6 +58,7 @@ export const HINGLISH_FARMER: FarmerUiPack = {
     errEmail: 'Kripya sahi email address dalein.',
     errPassword: 'Password kam se kam 8 akshar ka hona chahiye.',
     errGeneric: 'Login fail hua. Dobara try karein.',
+    wakingUpMsg: 'Server start ho raha hai, kripya 15–30 second rukhein…',
     securityNote: 'Surakshit PBKDF2-SHA256 hashing aur JWT session security',
   },
   doctor: {
@@ -67,6 +68,7 @@ export const HINGLISH_FARMER: FarmerUiPack = {
     threadPlotLabel: 'Chat ka Plot:',
     slowWaitNotice: 'AI server thoda slow chal raha hai — 35s auto-timeout guard chalu hai…',
     speedTooltip: 'Voice speed badlein (0.85× / 0.92× / 1.0×)',
+    welcomeMessage: 'Namaste kisan bhai! ASTRAKRISH Crop Doctor mein aapka swagat hai. Apni bhasha chunein, bimari/keet ya sinchai ke baare mein poochhein, ya fasal ki photo / chhota video dalein (hum apne-aap 3 saaf photo nikal lete hain).',
   },
   schemes: {
     pmfbyBuilderTitle: '72-Ghante Fasal Nuksan Evidence Kit',

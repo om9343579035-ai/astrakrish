@@ -58,6 +58,7 @@ export const MR_FARMER: FarmerUiPack = {
     errEmail: 'कृपया वैध ईमेल पत्ता द्या.',
     errPassword: 'पासवर्ड किमान 8 अक्षरांचा असावा.',
     errGeneric: 'लॉगिन अयशस्वी. पुन्हा प्रयत्न करा.',
+    wakingUpMsg: 'सर्व्हर सुरू होत आहे, कृपया 15–30 सेकंद थांबा…',
     securityNote: 'सुरक्षित PBKDF2-SHA256 एन्क्रिप्शन आणि JWT सुरक्षा',
   },
   doctor: {
@@ -67,6 +68,7 @@ export const MR_FARMER: FarmerUiPack = {
     threadPlotLabel: 'चॅटचे ठिकाण:',
     slowWaitNotice: 'AI सर्व्हरला वेळ लागत आहे — 35 सेकंद सुरक्षा मर्यादा…',
     speedTooltip: 'आवाजाचा वेग बदला (0.85× / 0.92× / 1.0×)',
+    welcomeMessage: 'ASTRAKRISH पीक डॉक्टरमध्ये आपले स्वागत आहे! आपली भाषा निवडा, रोग/कीड किंवा सिंचनाबद्दल प्रश्न विचारा, किंवा पिकाचा फोटो / छोटा व्हिडिओ अपलोड करा.',
   },
   schemes: {
     pmfbyBuilderTitle: '72-तास पीक नुकसान पुरावा अहवाल',

@@ -58,6 +58,7 @@ export const EN_FARMER: FarmerUiPack = {
     errEmail: 'Please enter a valid email address.',
     errPassword: 'Password must be at least 8 characters long.',
     errGeneric: 'Authentication failed. Please try again.',
+    wakingUpMsg: 'Server is starting up, please wait 15–30 seconds…',
     securityNote: 'PBKDF2-SHA256 salted hashing & JWT session security',
   },
   doctor: {
@@ -67,6 +68,7 @@ export const EN_FARMER: FarmerUiPack = {
     threadPlotLabel: 'Thread Plot:',
     slowWaitNotice: 'AI server is taking longer (cold start / rate limit) — auto-timeout guard at 35s…',
     speedTooltip: 'Toggle voice playback speed (0.85× / 0.92× / 1.0×)',
+    welcomeMessage: 'Welcome to ASTRAKRISH Multimodal Crop Doctor! Choose your Indian language, ask follow-up questions naturally, or upload a crop photo / short video (we automatically extract 3 clear frames).',
   },
   schemes: {
     pmfbyBuilderTitle: '72-Hour Crop Loss Evidence Builder',

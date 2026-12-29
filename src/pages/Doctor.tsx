@@ -719,12 +719,15 @@ export default function Doctor() {
   const messages = useMemo(() => {
     const raw = activeSession?.messages ?? [];
     if (mode !== 'farmer') return raw;
+    const localizedWelcome = getFarmerUiPack(langCode).doctor.welcomeMessage;
     // Hide legacy Scientist-only technical messages inside Farmer Mode threads
-    return raw.filter((m) => {
-      if (m.sender === 'user') return true;
-      return !(/FRAC Code|FAO-56 Water Balance|\$\$[\s\S]*?\$\$/i.test(m.text));
-    });
-  }, [activeSession, mode]);
+    return raw
+      .filter((m) => {
+        if (m.sender === 'user') return true;
+        return !(/FRAC Code|FAO-56 Water Balance|\$\$[\s\S]*?\$\$/i.test(m.text));
+      })
+      .map((m) => (m.id === 'welcome' && m.sender === 'ai' ? { ...m, text: localizedWelcome } : m));
+  }, [activeSession, mode, langCode]);
 
   const mediaFramesRef = useRef<ExtractedFrame[]>([]);
   useEffect(() => {
@@ -966,7 +969,10 @@ export default function Doctor() {
       setLoadingTtsMessageId(msgId);
       try {
         const cleanSpeechText = prepareTextForSpeech(stripMarkdownForSpeech(text), langCode, mode);
-        const audioUrl = await fetchTtsAudioUrl(cleanSpeechText, language);
+        const audioUrl = await fetchTtsAudioUrl(
+          cleanSpeechText,
+          mode === 'scientist' ? 'English' : language
+        );
         if (speechTokenRef.current !== token) {
           URL.revokeObjectURL(audioUrl);
           return;

@@ -28,7 +28,7 @@ export const LANGUAGE_OPTIONS: LanguageOption[] = [
   {
     code: 'Hinglish',
     nativeLabel: 'Hinglish',
-    locale: 'en-IN',
+    locale: 'hi-IN',
     placeholder: 'Pattiyon ke rog, keet, sinchai poochhein ya photo/video upload karein…',
   },
   {

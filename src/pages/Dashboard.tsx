@@ -1151,29 +1151,57 @@ export default function Dashboard() {
           .items.slice()
           .sort((a, b) => b.score - a.score)[0]
       : null;
-    const tempPart = waterData
-      ? `${waterData.current.temperatureC}°C, ${waterData.current.conditionEn}.`
-      : '';
-    const rainPart = waterData
-      ? `${t('rain48hTitle')}: ${waterData.next48hRainProb}%. ${(waterData.next48hRainProb ?? 0) >= 50 ? t('rain48hHigh') : t('rain48hLow')}`
-      : '';
-    const diseasePart = topRisk
-      ? `${
-          language === 'hi'
-            ? topRisk.farmerTitleHi
-            : language === 'hinglish'
-              ? topRisk.farmerTitleHinglish
-              : topRisk.nameEn
-        }: ${topRisk.score}%. ${
-          language === 'hi'
-            ? topRisk.preventiveFarmerHi
-            : language === 'hinglish'
-              ? topRisk.preventiveFarmerHinglish
-              : topRisk.preventiveFarmerEn
-        }`
-      : '';
 
-    const rawAdvisoryText = `${activeLocation.label}. ${farmerIrrigationAdvice.heading}. ${farmerIrrigationAdvice.sub} ${tempPart} ${rainPart} ${t('soilMoistureTitle')}: ${telemetry.smi}%, ${farmerMoistureLabel.title}. ${diseasePart}`;
+    // For Hindi, Hinglish, and Bilingual modes, synthesize a smooth, natural pure Hindi-script
+    // spoken summary via hi-IN-SwaraNeural so zero words are ever dropped or mispronounced.
+    let rawAdvisoryText: string;
+    if (language === 'hinglish' || language === 'hi' || language === 'bi') {
+      const hiActionHeading = !waterData
+        ? 'मौसम की जानकारी अभी अपडेट हो रही है'
+        : waterData.action.startsWith('Hold')
+          ? 'आज सिंचाई रोकें'
+          : waterData.action.startsWith('Irrigate')
+            ? 'आज सिंचाई करें'
+            : 'अगले 2 से 3 दिन में हल्की सिंचाई करें';
+      const hiActionSub = !waterData
+        ? ''
+        : waterData.action.startsWith('Hold')
+          ? 'मिट्टी में नमी अच्छी है या बारिश की संभावना है। 2 से 3 दिन बाद दोबारा जांच करें।'
+          : waterData.action.startsWith('Irrigate')
+            ? 'मिट्टी सूखी है और बारिश कम है। सुबह या शाम के समय सिंचाई करें।'
+            : 'अभी फ़सल सामान्य है। अगले 2 से 3 दिन में हल्का पानी दें।';
+      const hiMoisture =
+        telemetry.smi < 42
+          ? 'सूखी मिट्टी, पानी ज़रूरी है'
+          : telemetry.smi < 62
+            ? 'मध्यम नमी, निगरानी रखें'
+            : 'अच्छी नमी, अभी पर्याप्त है';
+      const hiWeather = waterData
+        ? `आज का तापमान ${waterData.current.temperatureC} डिग्री सेल्सियस है और मौसम ${waterData.current.conditionHi} है।`
+        : '';
+      const hiRain = waterData
+        ? `अगले 48 घंटे में बारिश की संभावना ${waterData.next48hRainProb} प्रतिशत है। ${
+            (waterData.next48hRainProb ?? 0) >= 50
+              ? 'बारिश के आसार अधिक हैं, इसलिए सिंचाई और छिड़काव रोकें।'
+              : 'अगले 2 दिन मौसम साफ़ रहने की उम्मीद है।'
+          }`
+        : '';
+      const hiDisease = topRisk
+        ? `${topRisk.farmerTitleHi}: खतरा ${topRisk.score} प्रतिशत। ${topRisk.preventiveFarmerHi}`
+        : '';
+      rawAdvisoryText = `${activeLocation.label}। ${hiActionHeading}। ${hiActionSub} ${hiWeather} ${hiRain} मिट्टी की नमी ${telemetry.smi} प्रतिशत, ${hiMoisture}। ${hiDisease}`;
+    } else {
+      const tempPart = waterData
+        ? `${waterData.current.temperatureC}°C, ${waterData.current.conditionEn}.`
+        : '';
+      const rainPart = waterData
+        ? `${t('rain48hTitle')}: ${waterData.next48hRainProb}%. ${(waterData.next48hRainProb ?? 0) >= 50 ? t('rain48hHigh') : t('rain48hLow')}`
+        : '';
+      const diseasePart = topRisk
+        ? `${topRisk.nameEn}: ${topRisk.score}%. ${topRisk.preventiveFarmerEn}`
+        : '';
+      rawAdvisoryText = `${activeLocation.label}. ${farmerIrrigationAdvice.heading}. ${farmerIrrigationAdvice.sub} ${tempPart} ${rainPart} ${t('soilMoistureTitle')}: ${telemetry.smi}%, ${farmerMoistureLabel.title}. ${diseasePart}`;
+    }
     const advisoryText = prepareTextForSpeech(rawAdvisoryText, language, 'farmer');
 
     const startChunkedFallback = () => {
@@ -1564,9 +1592,11 @@ export default function Dashboard() {
                   <p className="text-xs font-bold text-[#15803D] dark:text-[#22C55E]">
                     {language === 'hi'
                       ? waterData.current.conditionHi
-                      : language === 'bi'
-                        ? `${waterData.current.conditionHi} • ${waterData.current.conditionEn}`
-                        : waterData.current.conditionEn}
+                      : language === 'hinglish'
+                        ? waterData.current.conditionHinglish
+                        : language === 'bi'
+                          ? `${waterData.current.conditionHi} • ${waterData.current.conditionEn}`
+                          : waterData.current.conditionEn}
                   </p>
                   <p className="mt-1 flex items-center gap-2 text-[11px] text-[#475569] dark:text-[#94A3B8]">
                     <span className="inline-flex items-center gap-1">

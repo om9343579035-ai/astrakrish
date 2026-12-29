@@ -58,6 +58,7 @@ export const TE_FARMER: FarmerUiPack = {
     errEmail: 'సరైన ఇమెయిల్ చిరునామా నమోదు చేయండి.',
     errPassword: 'పాస్‌వర్డ్ కనీసం 8 అక్షరాలు ఉండాలి.',
     errGeneric: 'లాగిన్ విఫలమైంది. మళ్లీ ప్రయత్నించండి.',
+    wakingUpMsg: 'సర్వర్ ప్రారంభమవుతోంది, దయచేసి 15–30 సెకన్లు వేచి ఉండండి…',
     securityNote: 'సురక్షిత PBKDF2-SHA256 & JWT సెషన్ భద్రత',
   },
   doctor: {
@@ -67,6 +68,7 @@ export const TE_FARMER: FarmerUiPack = {
     threadPlotLabel: 'చాట్ ప్రాంతం:',
     slowWaitNotice: 'AI సర్వర్ ఆలస్యమవుతోంది — 35 సెకన్ల టైమ్‌అవుట్ రక్షణ…',
     speedTooltip: 'వాయిస్ వేగం మార్చండి (0.85× / 0.92× / 1.0×)',
+    welcomeMessage: 'ASTRAKRISH పంట వైద్యుడికి స్వాగతం! మీ భాషను ఎంచుకుని, తెగులు/పురుగులు లేదా నీటిపారుదల గురించి అడగండి, లేదా పంట ఫోటో / చిన్న వీడియో అప్‌లోడ్ చేయండి.',
   },
   schemes: {
     pmfbyBuilderTitle: '72-గంటల పంట నష్టం ఆధారాల నివేదిక',

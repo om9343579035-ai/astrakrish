@@ -58,6 +58,7 @@ export const BN_FARMER: FarmerUiPack = {
     errEmail: 'সঠিক ইমেইল ঠিকানা লিখুন।',
     errPassword: 'পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের হতে হবে।',
     errGeneric: 'লগইন ব্যর্থ হয়েছে। আবার চেষ্টা করুন।',
+    wakingUpMsg: 'সার্ভার চালু হচ্ছে, অনুগ্রহ করে 15–30 সেকেন্ড অপেক্ষা করুন…',
     securityNote: 'নিরাপদ PBKDF2-SHA256 এবং JWT সেশন সুরক্ষা',
   },
   doctor: {
@@ -67,6 +68,7 @@ export const BN_FARMER: FarmerUiPack = {
     threadPlotLabel: 'চ্যাটের স্থান:',
     slowWaitNotice: 'AI সার্ভারে সময় লাগছে — ৩৫ সেকেন্ড অটো-টাইমআউট সুরক্ষা…',
     speedTooltip: 'কণ্ঠের গতি বদলান (0.85× / 0.92× / 1.0×)',
+    welcomeMessage: 'ASTRAKRISH ফসল ডাক্তারে আপনাকে স্বাগতম! আপনার ভাষা বেছে নিন, রোগ/পোকামাকড় বা সেচ সম্পর্কে জিজ্ঞাসা করুন, অথবা ফসলের ছবি / ছোট ভিডিও আপলোড করুন।',
   },
   schemes: {
     pmfbyBuilderTitle: '৭২ ঘণ্টার ফসল ক্ষতির প্রমাণপত্র',

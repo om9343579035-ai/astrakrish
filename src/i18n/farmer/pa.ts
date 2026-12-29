@@ -58,6 +58,7 @@ export const PA_FARMER: FarmerUiPack = {
     errEmail: 'ਕਿਰਪਾ ਕਰਕੇ ਸਹੀ ਈਮੇਲ ਪਤਾ ਦਿਓ।',
     errPassword: 'ਪਾਸਵਰਡ ਘੱਟੋ-ਘੱਟ 8 ਅੱਖਰਾਂ ਦਾ ਹੋਵੇ।',
     errGeneric: 'ਲੌਗਇਨ ਅਸਫਲ ਰਿਹਾ। ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।',
+    wakingUpMsg: 'ਸਰਵਰ ਸ਼ੁਰੂ ਹੋ ਰਿਹਾ ਹੈ, ਕਿਰਪਾ ਕਰਕੇ 15–30 ਸਕਿੰਟ ਰੁਕੋ…',
     securityNote: 'ਸੁਰੱਖਿਅਤ PBKDF2-SHA256 ਅਤੇ JWT ਸੈਸ਼ਨ ਸੁਰੱਖਿਆ',
   },
   doctor: {
@@ -67,6 +68,7 @@ export const PA_FARMER: FarmerUiPack = {
     threadPlotLabel: 'ਚੈਟ ਦੀ ਥਾਂ:',
     slowWaitNotice: 'AI ਸਰਵਰ ਨੂੰ ਸਮਾਂ ਲੱਗ ਰਿਹਾ ਹੈ — 35 ਸਕਿੰਟ ਆਟੋ-ਟਾਈਮਆਊਟ ਸੁਰੱਖਿਆ…',
     speedTooltip: 'ਆਵਾਜ਼ ਦੀ ਰਫ਼ਤਾਰ ਬਦਲੋ (0.85× / 0.92× / 1.0×)',
+    welcomeMessage: 'ASTRAKRISH ਫ਼ਸਲ ਡਾਕਟਰ ਵਿੱਚ ਤੁਹਾਡਾ ਸਵਾਗਤ ਹੈ! ਆਪਣੀ ਭਾਸ਼ਾ ਚੁਣੋ, ਬਿਮਾਰੀ/ਕੀੜੇ ਜਾਂ ਸਿੰਚਾਈ ਬਾਰੇ ਪੁੱਛੋ, ਜਾਂ ਫ਼ਸਲ ਦੀ ਫੋਟੋ / ਛੋਟੀ ਵੀਡੀਓ ਅਪਲੋਡ ਕਰੋ।',
   },
   schemes: {
     pmfbyBuilderTitle: '72-ਘੰਟੇ ਫ਼ਸਲ ਨੁਕਸਾਨ ਸਬੂਤ ਰਿਪੋਰਟ',

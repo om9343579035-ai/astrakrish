@@ -33,3 +33,7 @@ backend/__pycache__
 backend/venv
 backend/astrakrish.db
 backend/*.db
+
+# Temporary QA audit reports
+qa-reports/
+scripts/qa-reports/

@@ -23,6 +23,7 @@ export default function Auth() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [wakingStatus, setWakingStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const { login, register, isAuthenticated, user, logout } = useAuth();
@@ -46,17 +47,25 @@ export default function Auth() {
     }
 
     setSubmitting(true);
+    setWakingStatus(null);
+    const onWakingUp = () => setWakingStatus(a.wakingUpMsg);
     try {
       if (tab === 'login') {
-        await login(email.trim(), password);
+        await login(email.trim(), password, onWakingUp);
       } else {
-        await register(name.trim(), email.trim(), password);
+        await register(name.trim(), email.trim(), password, onWakingUp);
       }
       navigate('/map');
     } catch (err) {
-      setError(err instanceof Error ? err.message : a.errGeneric);
+      const raw = err instanceof Error ? err.message : '';
+      if (raw === 'NETWORK_COLD_START' || /failed to fetch|networkerror/i.test(raw)) {
+        setError(a.wakingUpMsg);
+      } else {
+        setError(raw || a.errGeneric);
+      }
     } finally {
       setSubmitting(false);
+      setWakingStatus(null);
     }
   };
 
@@ -142,6 +151,13 @@ export default function Auth() {
             {t('authRegisterTab')}
           </button>
         </div>
+
+        {wakingStatus && !error && (
+          <div className="mt-4 flex items-center gap-2 rounded-xl border border-[#D97706]/35 bg-[#FFFBEB] p-3 text-xs font-semibold text-[#B45309] dark:border-[#F59E0B]/40 dark:bg-[#451A03]/50 dark:text-[#FCD34D]">
+            <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
+            <span>{wakingStatus}</span>
+          </div>
+        )}
 
         {error && (
           <div className="mt-4 flex items-start gap-2 rounded-xl border border-[#DC2626]/30 bg-[#FEF2F2] p-3 text-xs text-[#B91C1C] dark:border-[#EF4444]/40 dark:bg-[#450A0A]/50 dark:text-[#FCA5A5]">

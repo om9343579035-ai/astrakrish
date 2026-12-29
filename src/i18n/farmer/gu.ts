@@ -58,6 +58,7 @@ export const GU_FARMER: FarmerUiPack = {
     errEmail: 'કૃપા કરીને સાચો ઈમેલ લખો.',
     errPassword: 'પાસવર્ડ ઓછામાં ઓછા 8 અક્ષરનો હોવો જોઈએ.',
     errGeneric: 'લોગિન નિષ્ફળ ગયું. ફરી પ્રયાસ કરો.',
+    wakingUpMsg: 'સર્વર શરૂ થઈ રહ્યું છે, કૃપા કરીને 15–30 સેકંડ રાહ જુઓ…',
     securityNote: 'સુરક્ષિત PBKDF2-SHA256 અને JWT સત્ર સુરક્ષા',
   },
   doctor: {
@@ -67,6 +68,7 @@ export const GU_FARMER: FarmerUiPack = {
     threadPlotLabel: 'ચેટનું સ્થળ:',
     slowWaitNotice: 'AI સર્વર ધીમું ચાલી રહ્યું છે — 35 સેકંડ ઓટો-ટાઇમઆઉટ રક્ષણ…',
     speedTooltip: 'અવાજની ઝડપ બદલો (0.85× / 0.92× / 1.0×)',
+    welcomeMessage: 'ASTRAKRISH પાક ડૉક્ટરમાં આપનું સ્વાગત છે! તમારી ભાષા પસંદ કરો, રોગ/જીવાત અથવા પિયત વિશે પૂછો, અથવા પાકનો ફોટો / નાનો વીડિયો અપલોડ કરો.',
   },
   schemes: {
     pmfbyBuilderTitle: '72-કલાક પાક નુકસાન પુરાવા પત્રક',

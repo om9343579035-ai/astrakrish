@@ -57,6 +57,7 @@ export interface FarmerAuthText {
   errEmail: string;
   errPassword: string;
   errGeneric: string;
+  wakingUpMsg: string;
   securityNote: string;
 }
 
@@ -67,6 +68,7 @@ export interface FarmerDoctorText {
   threadPlotLabel: string;
   slowWaitNotice: string;
   speedTooltip: string;
+  welcomeMessage: string;
 }
 
 export interface FarmerSchemesText {
