@@ -52,6 +52,7 @@ import { LANGUAGE_LIST, type LanguageCode } from '../i18n/types';
 import { chatsApi } from '../services/api';
 import { prepareTextForSpeech } from '../utils/speechText';
 import { getFarmerUiPack } from '../i18n/farmer';
+import { getFarmerMapDoctorPack } from '../i18n/farmer/mapDoctorIndex';
 import {
   LANGUAGE_OPTIONS,
   askCropDoctor,
@@ -1337,6 +1338,7 @@ export default function Doctor() {
     mode === 'scientist'
       ? scientistPrompts
       : [t('farmerChip1'), t('farmerChip2'), t('farmerChip3'), t('farmerChip4')];
+  const farmerDocUi = getFarmerMapDoctorPack(langCode).doctor;
   const effectivePromptsExpanded =
     promptsTouchedFor === activeSessionId ? promptsExpanded : !hasUserMessages;
 
@@ -1355,7 +1357,7 @@ export default function Doctor() {
 
       <div className="flex items-center justify-between px-3 pt-3 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8]">
         <span>
-          {mode === 'scientist' ? 'EO Research Threads' : t('savedChatsLabel')} ({modeSessions.length})
+          {mode === 'scientist' ? 'EO Research Threads' : farmerDocUi.savedChatsLabel} ({modeSessions.length})
         </span>
         {modeSessions.length > 0 && (
           <button
@@ -1371,6 +1373,10 @@ export default function Doctor() {
       <div className="flex-1 space-y-1 overflow-y-auto px-2 pb-3">
         {modeSessions.map((session) => {
           const isActive = session.id === activeSession?.id;
+          const displayTitle =
+            mode === 'farmer' && session.title === 'New Conversation'
+              ? farmerDocUi.newConversationTitle
+              : session.title;
           return (
             <div
               key={session.id}
@@ -1391,7 +1397,7 @@ export default function Doctor() {
                       isActive ? 'text-[#15803D]' : 'text-[#64748B]'
                     }`}
                   />
-                  <p className="truncate text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9]">{session.title}</p>
+                  <p className="truncate text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9]">{displayTitle}</p>
                 </div>
                 <div className="mt-1 flex items-center justify-between gap-2 text-[10px] text-[#475569] dark:text-[#94A3B8]">
                   <span className="truncate">{session.locationLabel}</span>
@@ -1505,15 +1511,20 @@ export default function Doctor() {
                   </h1>
                   {checkingHealth ? (
                     <span className="inline-flex items-center gap-1 rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-0.5 text-[11px] font-semibold text-[#475569] dark:border-[#1E293B] dark:bg-[#0B1120] dark:text-[#CBD5E1]">
-                      <Loader2 className="h-3 w-3 animate-spin" /> Waking up server…
+                      <Loader2 className="h-3 w-3 animate-spin" />{' '}
+                      {mode === 'scientist' ? 'Waking up server…' : farmerDocUi.wakingServer}
                     </span>
                   ) : isLiveGemini ? (
                     <span className="inline-flex items-center gap-1 rounded-full border border-[#15803D]/30 bg-[#F0FDF4] px-2.5 py-0.5 text-[11px] font-bold text-[#15803D] dark:border-[#22C55E]/40 dark:bg-[#052E16]/60 dark:text-[#86EFAC]">
-                      <CheckCircle2 className="h-3 w-3" /> Live Gemini ({backendStatus.model})
+                      <CheckCircle2 className="h-3 w-3" />{' '}
+                      {mode === 'scientist'
+                        ? `Live Gemini (${backendStatus.model})`
+                        : farmerDocUi.liveGeminiLabel}
                     </span>
                   ) : (
                     <span className="inline-flex items-center gap-1 rounded-full border border-[#D97706]/35 bg-[#FFFBEB] px-2.5 py-0.5 text-[11px] font-bold text-[#B45309] dark:border-[#F59E0B]/40 dark:bg-[#451A03]/60 dark:text-[#FCD34D]">
-                      <AlertCircle className="h-3 w-3" /> Local Demo Mode
+                      <AlertCircle className="h-3 w-3" />{' '}
+                      {mode === 'scientist' ? 'Local Demo Mode' : farmerDocUi.localDemoLabel}
                     </span>
                   )}
                 </div>
@@ -1573,7 +1584,15 @@ export default function Doctor() {
                 ) : (
                   <VolumeX className="h-3.5 w-3.5" />
                 )}
-                <span>{voiceReplyOn ? t('autoVoiceOn') : t('autoVoiceOff')}</span>
+                <span>
+                  {voiceReplyOn
+                    ? mode === 'scientist'
+                      ? t('autoVoiceOn')
+                      : farmerDocUi.autoVoiceOn
+                    : mode === 'scientist'
+                      ? t('autoVoiceOff')
+                      : farmerDocUi.autoVoiceOff}
+                </span>
               </button>
 
               <button
@@ -1594,12 +1613,16 @@ export default function Doctor() {
                 {isFullscreen ? (
                   <>
                     <Minimize2 className="h-3.5 w-3.5" />
-                    <span className="hidden sm:inline">{t('exitFullBtn')}</span>
+                    <span className="hidden sm:inline">
+                      {mode === 'scientist' ? t('exitFullBtn') : farmerDocUi.exitFullBtn}
+                    </span>
                   </>
                 ) : (
                   <>
                     <Maximize2 className="h-3.5 w-3.5" />
-                    <span className="hidden sm:inline">{t('fullScreenBtn')}</span>
+                    <span className="hidden sm:inline">
+                      {mode === 'scientist' ? t('fullScreenBtn') : farmerDocUi.fullScreenBtn}
+                    </span>
                   </>
                 )}
               </button>
@@ -1644,7 +1667,7 @@ export default function Doctor() {
               </span>
             )}
             <span className="ml-auto rounded-md bg-[#0F2A4A]/6 px-2 py-0.5 text-[11px] font-bold text-[#0F2A4A] dark:bg-[#38BDF8]/15 dark:text-[#38BDF8]">
-              {mode === 'farmer' ? 'Farmer Mode' : 'Scientist Mode'}
+              {mode === 'farmer' ? farmerDocUi.modeBadge : 'Scientist Mode'}
             </span>
           </div>
 
@@ -1701,7 +1724,11 @@ export default function Doctor() {
 
                       {m.sender === 'ai' && (
                         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E2E8F0] pt-2 dark:border-[#1E293B]">
-                          <p className="text-[11px] font-medium text-[#475569] dark:text-[#94A3B8]">{m.meta}</p>
+                          <p className="text-[11px] font-medium text-[#475569] dark:text-[#94A3B8]">
+                            {mode === 'farmer' && m.meta?.startsWith('Linked to ')
+                              ? `${farmerDocUi.linkedPrefix} ${m.meta.slice('Linked to '.length)}`
+                              : m.meta}
+                          </p>
                           <div className="flex items-center gap-1">
                             <button
                               type="button"
@@ -1748,12 +1775,12 @@ export default function Doctor() {
                               {isCopied ? (
                                 <>
                                   <Check className="h-2.5 w-2.5 text-[#15803D]" />
-                                  {t('copiedBtn')}
+                                  {mode === 'scientist' ? t('copiedBtn') : farmerDocUi.copiedBtn}
                                 </>
                               ) : (
                                 <>
                                   <Copy className="h-2.5 w-2.5" />
-                                  {t('copyBtn')}
+                                  {mode === 'scientist' ? t('copyBtn') : farmerDocUi.copyBtn}
                                 </>
                               )}
                             </button>
@@ -1818,13 +1845,17 @@ export default function Doctor() {
                 {extractingVideo ? (
                   <div className="inline-flex items-center gap-2 text-xs font-bold text-[#15803D] dark:text-[#86EFAC]">
                     <Loader2 className="h-4 w-4 animate-spin" />
-                    Extracting 3 clear frames from your video…
+                    {mode === 'scientist'
+                      ? 'Extracting 3 clear frames from your video…'
+                      : farmerDocUi.extractingFrames}
                   </div>
                 ) : (
                   <>
                     <span className="inline-flex items-center gap-1 text-xs font-bold text-[#15803D] dark:text-[#86EFAC]">
                       <Sparkles className="h-3.5 w-3.5" />
-                      {mediaFrames.length} attachment{mediaFrames.length > 1 ? 's' : ''} ready:
+                      {mode === 'scientist'
+                        ? `${mediaFrames.length} attachment${mediaFrames.length > 1 ? 's' : ''} ready:`
+                        : `${farmerDocUi.attachmentsReady}: ${mediaFrames.length}`}
                     </span>
                     <div className="flex flex-wrap gap-2">
                       {mediaFrames.map((frame) => (
@@ -1842,7 +1873,7 @@ export default function Doctor() {
                       onClick={clearMedia}
                       className="ml-auto inline-flex items-center gap-1 rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-2.5 py-1 text-[11px] font-bold text-[#475569] hover:text-[#DC2626] dark:border-[#1E293B] dark:bg-[#0B1120] dark:text-[#CBD5E1] dark:hover:text-[#F87171]"
                     >
-                      <X className="h-3.5 w-3.5" /> {t('clear')}
+                      <X className="h-3.5 w-3.5" /> {mode === 'scientist' ? t('clear') : farmerDocUi.clearBtn}
                     </button>
                   </>
                 )}
@@ -1855,7 +1886,7 @@ export default function Doctor() {
                 <span className="text-[10px] font-bold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8]">
                   {mode === 'scientist'
                     ? 'Technical Earth Observation Prompts'
-                    : t('quickPromptsLabel')}
+                    : farmerDocUi.quickPromptsLabel}
                 </span>
                 {hasUserMessages && (
                   <button
@@ -1868,11 +1899,11 @@ export default function Doctor() {
                   >
                     {effectivePromptsExpanded ? (
                       <>
-                        {t('hideBtn')} <ChevronDown className="h-3 w-3" />
+                        {mode === 'scientist' ? t('hideBtn') : farmerDocUi.hideBtn} <ChevronDown className="h-3 w-3" />
                       </>
                     ) : (
                       <>
-                        {t('showBtn')} ({quickPrompts.length}) <ChevronUp className="h-3 w-3" />
+                        {mode === 'scientist' ? t('showBtn') : farmerDocUi.showBtn} ({quickPrompts.length}) <ChevronUp className="h-3 w-3" />
                       </>
                     )}
                   </button>
@@ -1922,7 +1953,9 @@ export default function Doctor() {
                 title="Upload a crop leaf photo"
               >
                 <ImagePlus className="h-4 w-4 text-[#15803D] dark:text-[#22C55E]" />
-                <span className="hidden sm:inline">{t('photoBtn')}</span>
+                <span className="hidden sm:inline">
+                  {mode === 'scientist' ? t('photoBtn') : farmerDocUi.photoBtn}
+                </span>
               </button>
 
               <button
@@ -1932,7 +1965,9 @@ export default function Doctor() {
                 title="Upload a short crop video (extracts 3 frames)"
               >
                 <Video className="h-4 w-4 text-[#0F2A4A] dark:text-[#38BDF8]" />
-                <span className="hidden sm:inline">{t('videoBtn')}</span>
+                <span className="hidden sm:inline">
+                  {mode === 'scientist' ? t('videoBtn') : farmerDocUi.videoBtn}
+                </span>
               </button>
 
               <button
@@ -1966,9 +2001,14 @@ export default function Doctor() {
                 className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#15803D] px-4 text-sm font-bold text-white transition hover:bg-[#166534] disabled:opacity-60"
               >
                 <Send className="h-4 w-4" />
-                <span>{t('sendBtn')}</span>
+                <span>{mode === 'scientist' ? t('sendBtn') : farmerDocUi.sendBtn}</span>
               </button>
             </form>
+            {mode === 'farmer' && (
+              <p className="border-t border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1.5 text-center text-[10px] font-medium text-[#64748B] dark:border-[#1E293B] dark:bg-[#0B1120] dark:text-[#94A3B8]">
+                {farmerDocUi.footerDisclaimer}
+              </p>
+            )}
           </div>
         </div>
       </div>

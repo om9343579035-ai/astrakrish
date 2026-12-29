@@ -41,6 +41,8 @@ interface SatelliteMapProps {
   drawPoints?: [number, number][];
   onAddDrawPoint?: (lat: number, lon: number) => void;
   curtainEnabled?: boolean;
+  clickPinHint?: string;
+  kisanMapLabel?: string;
 }
 
 const LAYER_LEGENDS: Record<
@@ -178,6 +180,8 @@ export default function SatelliteMap({
   drawPoints = [],
   onAddDrawPoint,
   curtainEnabled = false,
+  clickPinHint = 'Click anywhere in India to drop a pin',
+  kisanMapLabel = 'Kisan Map:',
 }: SatelliteMapProps) {
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -762,7 +766,7 @@ export default function SatelliteMap({
         </div>
       ) : (
         <div className="pointer-events-none absolute right-3 top-3 z-[400] rounded-lg border border-[#E2E8F0] bg-[#FFFFFF]/95 px-2.5 py-1 text-[11px] font-medium text-[#475569] shadow-sm dark:border-[#1E293B] dark:bg-[#111827]/95 dark:text-[#CBD5E1]">
-          Click anywhere in India to drop a pin
+          {clickPinHint}
         </div>
       )}
 
@@ -779,7 +783,7 @@ export default function SatelliteMap({
             ? activeLocation.isPilotField
               ? 'MP Pilot:'
               : 'All-India Pin:'
-            : 'Kisan Map:'}
+            : kisanMapLabel}
         </span>{' '}
         {hideDuplicateCoord ? coordShort : `${activeLocation.label} • ${coordShort}`}
       </div>

@@ -2,6 +2,7 @@ import { ShieldAlert, Thermometer, Droplets, Bug, CheckCircle2, AlertTriangle } 
 import { useMemo } from 'react';
 import { useLanguage } from '../context/LanguageContext';
 import { getFarmerUiPack } from '../i18n/farmer';
+import { getFarmerMapDoctorPack, localizeForecastDate } from '../i18n/farmer/mapDoctorIndex';
 import type { FarmerDiseaseText } from '../i18n/farmer/types';
 import type { CurrentWeatherSnapshot, DailyWaterBalance } from '../services/weatherService';
 import { compute5DayDiseaseRadar, type DiseaseRiskItem, type RiskLevel } from '../utils/diseaseRisk';
@@ -234,6 +235,15 @@ export default function DiseaseRiskPanel({
   const farmerSubtitle =
     subtitleByLang[language] ??
     'Preventive pre-outbreak alerts from live 5-day temperature, humidity, dew point & rain.';
+  const mapUi = getFarmerMapDoctorPack(language).map;
+  const localizedCropsFor = (id: DiseaseRiskItem['id']): string =>
+    id === 'yellow_rust'
+      ? mapUi.cropsRust
+      : id === 'late_blight'
+        ? mapUi.cropsBlight
+        : id === 'paddy_blast'
+          ? mapUi.cropsBlast
+          : mapUi.cropsThermal;
 
   return (
     <section className="rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-5 shadow-sm dark:border-[#1E293B] dark:bg-[#111827]">
@@ -246,7 +256,7 @@ export default function DiseaseRiskPanel({
           <p className="mt-0.5 text-xs text-[#475569] dark:text-[#94A3B8]">{farmerSubtitle}</p>
         </div>
         <span className="rounded-full border border-[#0284C7]/30 bg-[#F0F9FF] px-2.5 py-1 text-[10px] font-bold text-[#0369A1] dark:border-[#38BDF8]/30 dark:bg-[#0C4A6E]/40 dark:text-[#7DD3FC]">
-          Live Open-Meteo • 5 Days
+          {mapUi.liveOpenMeteo5dBadge}
         </span>
       </div>
 
@@ -285,7 +295,7 @@ export default function DiseaseRiskPanel({
                 </p>
               </div>
               <p className="mt-2.5 text-[10px] font-semibold text-[#475569] dark:text-[#94A3B8]">
-                {item.cropsEn} • {item.peakDay}
+                {localizedCropsFor(item.id)} • {localizeForecastDate(item.peakDay, mapUi.shortMonths)}
               </p>
             </div>
           );

@@ -40,6 +40,100 @@ const NATIVE_SCRIPT_RE = {
   bn: /[\u0980-\u09FF]/,
 };
 
+const INDIC_LANGS = ['hi', 'mr', 'pa', 'ta', 'te', 'gu', 'bn'];
+const FORBIDDEN_STANDALONE_WORDS = new Set([
+  'rabi', 'kharif', 'zaid', 'wheat', 'soybean', 'paddy', 'gram', 'locate', 'corners',
+  'passbook', 'hybrid', 'clean', 'street', 'forecast', 'healthy', 'moisture', 'moderate',
+  'farmer', 'send', 'save', 'copy', 'photo', 'voice', 'video', 'clear', 'undo', 'done',
+  'print', 'download', 'search', 'recent', 'loading', 'updating', 'linked', 'demo',
+  'waking', 'server', 'prompts', 'quick', 'saved', 'chats', 'mode', 'screen', 'full',
+  'low', 'high', 'days', 'spray', 'crop', 'rain', 'alert', 'irrigate', 'today', 'weather',
+  'soil', 'tip', 'plots', 'sample', 'tap', 'open', 'mark', 'field', 'village', 'portal',
+  'external', 'official', 'enter', 'survey', 'acres', 'hectares', 'bigha', 'guntha',
+]);
+const ALLOW_TOKENS = new Set([
+  'astrakrish', 'isro', 'nasa', 'pmfby', 'icar', 'kvk', 'dilrmp', 'nic', 'pm-kisan',
+  'e-nam', 'enam', 'npk', 'dap', 'mop', 'msp', 'gps', 'pdf', 'whatsapp', 'co2', 'co₂',
+  'tco2e', 'tco₂e', 'fao-56', 'fao', 'osm', 'open-meteo', 'bhunaksha', 'ndvi', 'sar',
+  'rvi', 'vpd', 'rh', 'kg', 'km/h', 'kmh', 'mm', 'ha', 'ac', 'yr', 'c', 'kpa', 'db',
+  'vv', 'vh', 'b1', 'b2', 'mp', 'ai', 'ml', 'gis', 'eo', 'api', 'http', 'https', 'www',
+  'lncte', 'bhopal', 'hariom', 'gupta', 'aiml', 'b.tech', 'btech', 'hi', 'en', 'bi',
+  'mr', 'pa', 'ta', 'te', 'gu', 'bn', 'ok', 'pm', 'am', 'utc', 'ist', 'v1', 'v2', 'id',
+  'ph', 'ec', 'sms', 'url', 'pin', 'otp', 'kcc', 'imd', 'bhuvan', 's1', 's2', 'sentinel',
+  'sentinel-1', 'sentinel-2', 'sentinel-1/2', 'eos-04', 'nrsc', 'iari', 'verra', 'ipcc',
+  'agri-tech', 'on', 'off', 'no', 'no.', 'e.g.', 'vs', 'kpa', 'g/l', 'ml/l', 'kg/ha',
+  'qtl', 'rs', 'inr', 'ha.', 'ac.', 'deg', 'lat', 'lon', 'lng', 'x', '16x', '18x', '24x7',
+  '48h', '8d', '5d', '7d', '3d', 'marwahi', 'bhopal', 'gwalior', 'indore', 'ludhiana',
+  'nashik', 'sitamarhi', 'sehore', 'jabalpur', 'narmadapuram', 'budhni', 'chhattisgarh',
+  'madhya', 'pradesh', 'bihar', 'punjab', 'maharashtra', 'gujarat', 'rajasthan', 'india',
+  'gaurela-pendra-marwahi', 'gaurela', 'pendra', 'india', 'district', 'tehsil', 'state',
+  'n', 'e', 's', 'w', 'm', 'cm', 'km', 'l', 'ml', 'g', 't', 'hr', 'hrs', 'min', 'sec',
+  'a1', 'b2', 'c3', 'd4', 'cri', 'mrv', 'dnbr', 'nbr', 'ndmi', 'evi', 'savi', 'ndwi',
+  'gdd', 'peff', 'et0', 'etc', 'kc', 'smi', 'vci', 'jwt', 'pbkdf2-sha256', 'sha256',
+]);
+
+async function assertZeroEnglishLeaks(page, lang, routeName, extraAllow = []) {
+  const payload = await page.evaluate(() => {
+    const bodyText = document.body.innerText || '';
+    const optionTexts = Array.from(document.querySelectorAll('option'))
+      .filter((o) => o.closest('select')?.getAttribute('aria-label') !== 'Select application language')
+      .map((o) => o.textContent || '');
+    const placeholders = Array.from(document.querySelectorAll('input[placeholder], textarea[placeholder]'))
+      .map((el) => el.getAttribute('placeholder') || '');
+    return {
+      chunks: [bodyText, ...optionTexts, ...placeholders],
+    };
+  });
+
+  const extraSet = new Set(extraAllow.map((w) => w.toLowerCase()));
+  // Ignore language switcher native names like "English", "Hinglish", "Hindi"
+  const switcherIgnore = new Set(['english', 'hinglish', 'hindi', 'marathi', 'punjabi', 'tamil', 'telugu', 'gujarati', 'bengali']);
+
+  const leaks = [];
+  for (const raw of payload.chunks) {
+    // Strip URLs, emails, numeric expressions, degree coords
+    const cleaned = raw
+      .replace(/https?:\/\/\S+/gi, ' ')
+      .replace(/\S+@\S+/g, ' ')
+      .replace(/\b\d+(\.\d+)?\s*(°[NSEW]|°C|mm|km\/h|kg|ha|ac|kPa|dB|%|×|x)\b/gi, ' ')
+      .replace(/\b\d{4}-\d{2}-\d{2}\b/g, ' ')
+      .replace(/\b[A-Z]{2}-[A-Z]+-\d{2}\b/g, ' ');
+
+    // Remove text inside the language selector dropdown itself
+    const lines = cleaned.split(/\n+/).map((l) => l.trim()).filter(Boolean);
+    for (const line of lines) {
+      if (/\b(English|Hinglish)\b.*हिंदी.*मराठी/i.test(line)) continue;
+      // Check 2+ consecutive ASCII English words
+      const runs = line.match(/[A-Za-z][A-Za-z'-]*(?:\s+[A-Za-z][A-Za-z'-]*)+/g) || [];
+      for (const run of runs) {
+        const words = run.split(/\s+/).map((w) => w.toLowerCase().replace(/^['"-]+|['"-]+$/g, ''));
+        const nonAllowed = words.filter(
+          (w) => w.length >= 2 && !ALLOW_TOKENS.has(w) && !extraSet.has(w) && !switcherIgnore.has(w)
+        );
+        if (nonAllowed.length >= 2) {
+          leaks.push(`RUN:"${run}"`);
+        }
+      }
+      // Check forbidden standalone UI words
+      const singles = line.match(/\b[A-Za-z]+\b/g) || [];
+      for (const w of singles) {
+        const lw = w.toLowerCase();
+        if (FORBIDDEN_STANDALONE_WORDS.has(lw) && !extraSet.has(lw) && !switcherIgnore.has(lw)) {
+          leaks.push(`WORD:"${w}"`);
+        }
+      }
+    }
+  }
+
+  const uniqLeaks = Array.from(new Set(leaks));
+  record(
+    'Zero-Leak DOM',
+    `lang=${lang} route=${routeName} zero English leaks`,
+    uniqLeaks.length === 0,
+    uniqLeaks.length === 0 ? '0 leaks' : `${uniqLeaks.length} leak(s): ${uniqLeaks.slice(0, 8).join(', ')}`
+  );
+}
+
 async function waitForBackendHealth() {
   const start = Date.now();
   let lastStatus = 0;
@@ -353,6 +447,29 @@ async function main() {
       /sitamarhi/i.test(dropdownText),
       /sitamarhi/i.test(dropdownText) ? 'Found Sitamarhi suggestion' : 'Sitamarhi not shown in dropdown'
     );
+
+    // --- SECTION 2A: UNCHEATABLE FULL-DOM ZERO-ENGLISH-LEAK SCANNER (/, /map, /planner, /doctor across all 7 Indic langs) ---
+    for (const lang of INDIC_LANGS) {
+      await page.goto(`${SITE_URL}/`, { waitUntil: 'domcontentloaded' });
+      await setLanguage(page, lang);
+      await page.waitForTimeout(500);
+      await assertZeroEnglishLeaks(page, lang, '/');
+
+      await page.goto(`${SITE_URL}/map?q=Marwahi&lat=23.0218&lon=81.9992`, { waitUntil: 'domcontentloaded' });
+      await setLanguage(page, lang);
+      await page.waitForTimeout(2000);
+      await assertZeroEnglishLeaks(page, lang, '/map', ['Marwahi', 'Pendra', 'Gaurela', 'Bilaspur', 'Bhulekh', 'Bhu-Naksha', 'Bhuiyan', 'Jharbhoomi', 'AnyRoR', 'Jamabandi', 'Mahabhumi', 'Apna', 'Khata', 'Bhoomi', 'MeeBhoomi', 'Patta', 'Chitta', 'Satbara', 'Khasra', 'Khatauni']);
+
+      await page.goto(`${SITE_URL}/planner`, { waitUntil: 'domcontentloaded' });
+      await setLanguage(page, lang);
+      await page.waitForTimeout(700);
+      await assertZeroEnglishLeaks(page, lang, '/planner', ['Marwahi', 'Pendra', 'Gaurela']);
+
+      await page.goto(`${SITE_URL}/doctor`, { waitUntil: 'domcontentloaded' });
+      await setLanguage(page, lang);
+      await page.waitForTimeout(700);
+      await assertZeroEnglishLeaks(page, lang, '/doctor', ['Marwahi', 'Pendra', 'Gaurela', 'Gemini']);
+    }
 
     // --- SECTION 2B: /planner ALL 10 Languages Filter/Option/Card Zero-Leak Audit ---
     const plannerCheckLangs = ['hi', 'mr', 'pa', 'ta', 'te', 'gu', 'bn'];

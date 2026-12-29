@@ -83,6 +83,11 @@ import {
 } from '../utils/agronomicPhysics';
 import { prepareTextForSpeech, speakChunksWithQueue } from '../utils/speechText';
 import { getFarmerUiPack } from '../i18n/farmer';
+import {
+  getFarmerMapDoctorPack,
+  localizeForecastDate,
+  localizeWmoCondition,
+} from '../i18n/farmer/mapDoctorIndex';
 import { compute5DayDiseaseRadar } from '../utils/diseaseRisk';
 import SatelliteMap from '../components/SatelliteMap';
 import type {
@@ -236,6 +241,7 @@ export default function Dashboard() {
   const { isFarmer, isScientist, setMode } = useAppMode();
   const { isDark } = useTheme();
   const { language, meta, setLanguage, t } = useLanguage();
+  const farmerMapUi = getFarmerMapDoctorPack(language).map;
   const { isAuthenticated, updatePreferences } = useAuth();
   const {
     location,
@@ -450,13 +456,13 @@ export default function Dashboard() {
         </div>
         <div className="flex flex-wrap gap-1 text-[10px] font-bold">
           <span className="rounded-full border border-[#0284C7]/25 bg-[#F0F9FF] px-2 py-0.5 text-[#0369A1] dark:border-[#38BDF8]/30 dark:bg-[#0C4A6E]/40 dark:text-[#7DD3FC]">
-            {isScientist ? 'Live Open-Meteo FAO-56' : t('provenanceOpenMeteo')}
+            {isScientist ? 'Live Open-Meteo FAO-56' : farmerMapUi.provenanceOpenMeteo}
           </span>
           <span className="rounded-full border border-[#0F2A4A]/20 bg-[#F8FAFC] px-2 py-0.5 text-[#0F2A4A] dark:border-[#38BDF8]/25 dark:bg-[#0B1120] dark:text-[#38BDF8]">
-            {isScientist ? 'Calibrated Sentinel-1/2 Baseline' : t('provenanceEoBaseline')}
+            {isScientist ? 'Calibrated Sentinel-1/2 Baseline' : farmerMapUi.provenanceEoBaseline}
           </span>
           <span className="rounded-full border border-[#15803D]/25 bg-[#F0FDF4] px-2 py-0.5 text-[#15803D] dark:border-[#22C55E]/30 dark:bg-[#052E16]/50 dark:text-[#86EFAC]">
-            {isScientist ? 'FAO-56 Water Balance' : t('provenanceFao56')}
+            {isScientist ? 'FAO-56 Water Balance' : farmerMapUi.provenanceFao56}
           </span>
         </div>
       </div>
@@ -464,17 +470,17 @@ export default function Dashboard() {
       <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3 text-xs">
         {[
           {
-            label: isScientist ? '8-Day Rainfall Deficit' : t('factorRainDeficit'),
+            label: isScientist ? '8-Day Rainfall Deficit' : farmerMapUi.factorRainDeficit,
             pct: stressFactors.rainPct,
             color: 'bg-[#D97706]',
           },
           {
-            label: `${isScientist ? 'Atmospheric Heat / VPD' : t('factorHeatVpd')} (${stressFactors.vpd} kPa)`,
+            label: `${isScientist ? 'Atmospheric Heat / VPD' : farmerMapUi.factorHeatVpd} (${stressFactors.vpd} kPa)`,
             pct: stressFactors.heatPct,
             color: 'bg-[#0284C7]',
           },
           {
-            label: isScientist ? 'Canopy / Soil Moisture Baseline' : t('factorCanopyMoisture'),
+            label: isScientist ? 'Canopy / Soil Moisture Baseline' : farmerMapUi.factorCanopyMoisture,
             pct: stressFactors.canopyPct,
             color: 'bg-[#15803D] dark:bg-[#22C55E]',
           },
@@ -1088,18 +1094,18 @@ export default function Dashboard() {
   const farmerMoistureLabel =
     telemetry.smi < 40
       ? {
-          title: t('moistureLow'),
+          title: farmerMapUi.moistureLow,
           color: 'bg-[#DC2626]',
           text: 'text-[#B91C1C] dark:text-[#FCA5A5]',
         }
       : telemetry.smi < 62
         ? {
-            title: t('moistureMed'),
+            title: farmerMapUi.moistureMed,
             color: 'bg-[#D97706]',
             text: 'text-[#B45309] dark:text-[#FCD34D]',
           }
         : {
-            title: t('moistureGood'),
+            title: farmerMapUi.moistureGood,
             color: 'bg-[#15803D] dark:bg-[#22C55E]',
             text: 'text-[#15803D] dark:text-[#86EFAC]',
           };
@@ -1107,35 +1113,35 @@ export default function Dashboard() {
   const farmerIrrigationAdvice = useMemo(() => {
     if (!waterData) {
       return {
-        heading: t('loadingAudio'),
-        sub: t('weatherCardTitle'),
+        heading: farmerMapUi.updatingWeather,
+        sub: farmerMapUi.weatherCardTitle,
         tone: 'border-[#E2E8F0] bg-[#FFFFFF] dark:border-[#1E293B] dark:bg-[#111827]',
         headingColor: 'text-[#0F172A] dark:text-[#F1F5F9]',
       };
     }
     if (waterData.action.startsWith('Hold')) {
       return {
-        heading: t('irrigateHoldTitle'),
-        sub: t('irrigateHoldSub'),
+        heading: farmerMapUi.irrigateHoldTitle,
+        sub: farmerMapUi.irrigateHoldSub,
         tone: 'border-[#15803D]/35 bg-[#F0FDF4] dark:border-[#22C55E]/40 dark:bg-[#052E16]/50',
         headingColor: 'text-[#15803D] dark:text-[#86EFAC]',
       };
     }
     if (waterData.action.startsWith('Irrigate')) {
       return {
-        heading: t('irrigateNowTitle'),
-        sub: t('irrigateNowSub'),
+        heading: farmerMapUi.irrigateNowTitle,
+        sub: farmerMapUi.irrigateNowSub,
         tone: 'border-[#D97706]/45 bg-[#FFFBEB] dark:border-[#F59E0B]/40 dark:bg-[#451A03]/45',
         headingColor: 'text-[#B45309] dark:text-[#FCD34D]',
       };
     }
     return {
-      heading: t('irrigateSoonTitle'),
-      sub: t('irrigateSoonSub'),
+      heading: farmerMapUi.irrigateSoonTitle,
+      sub: farmerMapUi.irrigateSoonSub,
       tone: 'border-[#0F2A4A]/20 bg-[#F8FAFC] dark:border-[#38BDF8]/30 dark:bg-[#0C4A6E]/25',
       headingColor: 'text-[#0F2A4A] dark:text-[#38BDF8]',
     };
-  }, [waterData, t]);
+  }, [waterData, farmerMapUi]);
 
   const handleReadAdvisory = async () => {
     if (audioState === 'playing' || audioState === 'loading') {
@@ -1320,7 +1326,7 @@ export default function Dashboard() {
       {showDropdown && displayedSearchResults.length > 0 && (
         <div className="absolute left-0 right-0 top-full z-[1100] mt-1.5 max-h-72 overflow-y-auto rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-1.5 shadow-xl dark:border-[#1E293B] dark:bg-[#111827]">
           <div className="flex items-center justify-between px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8]">
-            <span>All-India Geocoder</span>
+            <span>{isFarmer ? farmerMapUi.geocoderHeading : 'All-India Geocoder'}</span>
             <button
               type="button"
               onClick={() => setShowDropdown(false)}
@@ -1346,7 +1352,9 @@ export default function Dashboard() {
                 </p>
               </div>
               <span className="shrink-0 rounded bg-[#F1F5F9] px-1.5 py-0.5 text-[9px] font-semibold text-[#475569] dark:bg-[#0B1120] dark:text-[#94A3B8]">
-                {place.source}
+                {isFarmer && place.source === 'Built-in India Directory'
+                  ? farmerMapUi.allIndiaLabel
+                  : place.source}
               </span>
             </button>
           ))}
@@ -1512,7 +1520,11 @@ export default function Dashboard() {
               </h1>
               <p className="flex items-center gap-1.5 text-xs text-[#475569] dark:text-[#94A3B8]">
                 <MapPin className="h-3.5 w-3.5 shrink-0 text-[#15803D] dark:text-[#22C55E]" />
-                <span className="truncate">{activeLocation.sublabel}</span>
+                <span className="truncate">
+                  {activeLocation.sublabel === 'India • Search Selection'
+                    ? farmerMapUi.indiaSearchSublabel
+                    : activeLocation.sublabel}
+                </span>
                 {geocodingPin && <Loader2 className="h-3 w-3 animate-spin" />}
               </p>
             </div>
@@ -1566,7 +1578,7 @@ export default function Dashboard() {
           <div className="rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-5 shadow-sm dark:border-[#1E293B] dark:bg-[#111827]">
             <div className="flex items-center justify-between">
               <span className="text-sm font-extrabold text-[#0F2A4A] dark:text-[#38BDF8]">
-                {t('weatherCardTitle')}
+                {farmerMapUi.weatherCardTitle}
               </span>
               <button
                 type="button"
@@ -1590,13 +1602,9 @@ export default function Dashboard() {
                     {waterData.current.temperatureC}°C
                   </p>
                   <p className="text-xs font-bold text-[#15803D] dark:text-[#22C55E]">
-                    {language === 'hi'
-                      ? waterData.current.conditionHi
-                      : language === 'hinglish'
-                        ? waterData.current.conditionHinglish
-                        : language === 'bi'
-                          ? `${waterData.current.conditionHi} • ${waterData.current.conditionEn}`
-                          : waterData.current.conditionEn}
+                    {language === 'bi'
+                      ? `${waterData.current.conditionHi} • ${waterData.current.conditionEn}`
+                      : localizeWmoCondition(waterData.current.weatherCode, farmerMapUi)}
                   </p>
                   <p className="mt-1 flex items-center gap-2 text-[11px] text-[#475569] dark:text-[#94A3B8]">
                     <span className="inline-flex items-center gap-1">
@@ -1615,7 +1623,7 @@ export default function Dashboard() {
               <div className="mt-3 animate-pulse space-y-2">
                 <div className="h-8 w-24 rounded-lg bg-[#E2E8F0] dark:bg-[#1E293B]" />
                 <div className="h-3 w-32 rounded bg-[#E2E8F0] dark:bg-[#1E293B]" />
-                <p className="text-[11px] text-[#64748B] dark:text-[#94A3B8]">Updating live weather…</p>
+                <p className="text-[11px] text-[#64748B] dark:text-[#94A3B8]">{farmerMapUi.updatingWeather}</p>
               </div>
             )}
           </div>
@@ -1624,7 +1632,7 @@ export default function Dashboard() {
           <div className="rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-5 shadow-sm dark:border-[#1E293B] dark:bg-[#111827]">
             <div className="flex items-center gap-2 text-sm font-extrabold text-[#0F2A4A] dark:text-[#38BDF8]">
               <CloudRain className="h-5 w-5 text-[#0284C7]" />
-              <span>{t('rain48hTitle')}</span>
+              <span>{farmerMapUi.rain48hTitle}</span>
             </div>
             {waterData && !loadingWeather && !geocodingPin ? (
               <>
@@ -1633,8 +1641,8 @@ export default function Dashboard() {
                 </p>
                 <p className="mt-1 text-xs leading-relaxed text-[#475569] dark:text-[#94A3B8]">
                   {(waterData.next48hRainProb ?? 0) >= 50
-                    ? t('rain48hHigh')
-                    : t('rain48hLow')}
+                    ? farmerMapUi.rain48hHigh
+                    : farmerMapUi.rain48hLow}
                 </p>
               </>
             ) : (
@@ -1648,7 +1656,7 @@ export default function Dashboard() {
           {/* 4. Mitti ki Nami */}
           <div className="rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-5 shadow-sm dark:border-[#1E293B] dark:bg-[#111827]">
             <div className="flex items-center justify-between text-sm font-extrabold text-[#0F2A4A] dark:text-[#38BDF8]">
-              <span>{t('soilMoistureTitle')}</span>
+              <span>{farmerMapUi.soilMoistureTitle}</span>
               <span className={farmerMoistureLabel.text}>{telemetry.smi}%</span>
             </div>
             <div className="mt-3 h-3.5 w-full overflow-hidden rounded-full bg-[#E2E8F0] dark:bg-[#1E293B]">
@@ -1661,7 +1669,7 @@ export default function Dashboard() {
               {farmerMoistureLabel.title}
             </p>
             <p className="mt-0.5 text-[10px] font-semibold text-[#64748B] dark:text-[#94A3B8]">
-              Abhi ki sthiti
+              {farmerMapUi.soilStatusNote}
             </p>
           </div>
         </div>
@@ -1672,12 +1680,12 @@ export default function Dashboard() {
         <div className="rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-4 shadow-sm dark:border-[#1E293B] dark:bg-[#111827]">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-sm font-extrabold text-[#0F2A4A] dark:text-[#38BDF8]">
-              {t('weekPlanTitle')}
+              {farmerMapUi.weekPlanTitle}
             </h2>
             <span className="text-[11px] font-medium text-[#475569] dark:text-[#94A3B8]">
               {waterData && !loadingWeather && !geocodingPin
-                ? 'Live Open-Meteo Forecast'
-                : 'Updating forecast…'}
+                ? farmerMapUi.liveOpenMeteoBadge
+                : farmerMapUi.updatingForecast}
             </span>
           </div>
           {waterData && waterData.daily.length > 0 && !loadingWeather && !geocodingPin ? (
@@ -1687,18 +1695,18 @@ export default function Dashboard() {
                 const dryDay = !rainHigh && day.deficitMm >= 3.2;
                 const badge = rainHigh
                   ? {
-                      label: t('weekDayRain'),
+                      label: farmerMapUi.weekDayRain,
                       sub: '',
                       cls: 'border-[#0284C7]/35 bg-[#F0F9FF] text-[#0369A1] dark:border-[#38BDF8]/35 dark:bg-[#0C4A6E]/35 dark:text-[#7DD3FC]',
                     }
                   : dryDay
                     ? {
-                        label: t('weekDayIrrigate'),
+                        label: farmerMapUi.weekDayIrrigate,
                         sub: '',
                         cls: 'border-[#D97706]/35 bg-[#FFFBEB] text-[#B45309] dark:border-[#F59E0B]/35 dark:bg-[#451A03]/45 dark:text-[#FCD34D]',
                       }
                     : {
-                        label: t('weekDaySafe'),
+                        label: farmerMapUi.weekDaySafe,
                         sub: '',
                         cls: 'border-[#15803D]/35 bg-[#F0FDF4] text-[#15803D] dark:border-[#22C55E]/35 dark:bg-[#052E16]/45 dark:text-[#86EFAC]',
                     };
@@ -1707,7 +1715,9 @@ export default function Dashboard() {
                     key={`${day.date}-${idx}`}
                     className={`rounded-xl border p-2.5 text-center ${badge.cls}`}
                   >
-                    <p className="text-[11px] font-extrabold">{day.date}</p>
+                    <p className="text-[11px] font-extrabold">
+                      {localizeForecastDate(day.date, farmerMapUi.shortMonths)}
+                    </p>
                     <p className="mt-1 text-[11px] font-bold leading-tight">{badge.label}</p>
                     <p className="mt-1 text-[10px] font-semibold">{day.rainProbPct}%</p>
                   </div>
@@ -1757,6 +1767,8 @@ export default function Dashboard() {
               drawMode={drawMode}
               drawPoints={drawPoints}
               onAddDrawPoint={handleAddDrawPoint}
+              clickPinHint={farmerMapUi.clickPinHint}
+              kisanMapLabel={farmerMapUi.kisanMapLabel}
             />
 
             {/* Compact Farmer Basemap Switch */}
@@ -1764,19 +1776,15 @@ export default function Dashboard() {
               <div className="inline-flex rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] p-0.5 dark:border-[#1E293B] dark:bg-[#111827]">
                 {(
                   [
-                    ['hybrid', t('basemapHybrid')],
-                    ['satellite', t('basemapClean')],
-                    ['street', 'Street Map (OSM)'],
+                    ['hybrid', farmerMapUi.basemapHybrid],
+                    ['satellite', farmerMapUi.basemapClean],
+                    ['street', farmerMapUi.streetMapLabel],
                   ] as [BasemapMode, string][]
                 ).map(([id, label]) => (
                   <button
                     key={id}
                     type="button"
-                    title={
-                      id === 'street'
-                        ? 'Rural fields show best in Satellite Hybrid'
-                        : undefined
-                    }
+                    title={id === 'street' ? farmerMapUi.streetMapTip : undefined}
                     onClick={() => setBasemap(id)}
                     className={`rounded-md px-3 py-1 font-bold transition ${
                       basemap === id
@@ -1789,7 +1797,7 @@ export default function Dashboard() {
                 ))}
               </div>
               <span className="text-[11px] font-medium text-[#475569] dark:text-[#94A3B8]">
-                {t('zoomHint')}
+                {farmerMapUi.zoomHint}
               </span>
             </div>
           </div>
@@ -1802,10 +1810,10 @@ export default function Dashboard() {
             >
               <h2 className="flex items-center gap-2 text-sm font-extrabold text-[#15803D] dark:text-[#22C55E]">
                 <BookmarkCheck className="h-4 w-4" />
-                {t('khasraCardTitle')}
+                {farmerMapUi.khasraCardTitle}
               </h2>
               <p className="mt-1 text-[11px] text-[#475569] dark:text-[#94A3B8]">
-                {t('khasraPortalLabel')}{' '}
+                {farmerMapUi.khasraPortalLabel}{' '}
                 <b className="text-[#0F2A4A] dark:text-[#38BDF8]">{matchedBhulekh.portalName}</b> ({matchedBhulekh.recordTerm})
               </p>
 
@@ -1814,7 +1822,7 @@ export default function Dashboard() {
                   type="text"
                   value={khasraInput}
                   onChange={(e) => setKhasraInput(e.target.value)}
-                  placeholder={t('khasraInputPlaceholder')}
+                  placeholder={farmerMapUi.khasraInputPlaceholder}
                   className="w-full rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] px-3 py-2 text-xs font-semibold text-[#0F172A] focus:border-[#15803D] focus:outline-none dark:border-[#334155] dark:bg-[#0B1120] dark:text-[#F1F5F9]"
                 />
 
@@ -1825,7 +1833,7 @@ export default function Dashboard() {
                     className="inline-flex items-center justify-center gap-1 rounded-xl bg-[#0F2A4A] px-2.5 py-2 text-[11px] font-bold text-white hover:bg-[#173a66] dark:bg-[#38BDF8] dark:text-[#0B1120]"
                   >
                     <Compass className="h-3.5 w-3.5" />
-                    {t('locateVillageBtn')}
+                    {farmerMapUi.locateVillageBtn}
                   </button>
                   <button
                     type="button"
@@ -1837,7 +1845,7 @@ export default function Dashboard() {
                     }`}
                   >
                     <Pentagon className="h-3.5 w-3.5" />
-                    {drawMode ? t('doneMarkingBtn') : t('markFieldBtn')}
+                    {drawMode ? farmerMapUi.doneMarkingBtn : farmerMapUi.markFieldBtn}
                   </button>
                 </div>
 
@@ -1845,7 +1853,7 @@ export default function Dashboard() {
                   <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-2.5 dark:border-[#1E293B] dark:bg-[#0B1120]">
                     <div className="flex items-center justify-between text-[11px]">
                       <span className="font-semibold text-[#475569] dark:text-[#94A3B8]">
-                        Corners: <b className="text-[#0F172A] dark:text-[#F1F5F9]">{drawPoints.length}</b>
+                        {farmerMapUi.cornersLabel}: <b className="text-[#0F172A] dark:text-[#F1F5F9]">{drawPoints.length}</b>
                       </span>
                       <div className="flex gap-2">
                         <button
@@ -1853,14 +1861,14 @@ export default function Dashboard() {
                           onClick={() => setDrawPoints((p) => p.slice(0, -1))}
                           className="font-bold text-[#0F2A4A] hover:underline dark:text-[#38BDF8]"
                         >
-                          Undo
+                          {farmerMapUi.undoLabel}
                         </button>
                         <button
                           type="button"
                           onClick={() => setDrawPoints([])}
                           className="font-bold text-[#DC2626] hover:underline"
                         >
-                          Clear
+                          {farmerMapUi.clearLabel}
                         </button>
                       </div>
                     </div>
@@ -1897,11 +1905,11 @@ export default function Dashboard() {
                   className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#15803D] px-3 py-2 text-[11px] font-bold text-white hover:bg-[#166534] dark:bg-[#22C55E] dark:text-[#0B1120]"
                 >
                   <BookmarkCheck className="h-3.5 w-3.5" />
-                  {t('savePassbookBtn')}
+                  {farmerMapUi.savePassbookBtn}
                 </button>
                 {khasraSavedMsg && (
                   <p className="text-center text-[11px] font-bold text-[#15803D] dark:text-[#22C55E]">
-                    {khasraSavedMsg}
+                    {farmerMapUi.savedPassbookMsg}
                   </p>
                 )}
 
@@ -1912,7 +1920,7 @@ export default function Dashboard() {
                     className="inline-flex items-center justify-center gap-1 rounded-xl border border-[#0F2A4A]/20 bg-[#F8FAFC] px-2 py-2 text-[10px] font-bold text-[#0F2A4A] hover:bg-[#0F2A4A]/10 dark:border-[#38BDF8]/30 dark:bg-[#0B1120] dark:text-[#38BDF8]"
                   >
                     {khasraCopied ? <Check className="h-3 w-3 text-[#15803D]" /> : <Copy className="h-3 w-3" />}
-                    <span>{khasraCopied ? t('copiedLabel') : t('copyOpenBhulekh')}</span>
+                    <span>{khasraCopied ? farmerMapUi.copiedLabel : farmerMapUi.copyOpenBhulekh}</span>
                   </button>
                   <button
                     type="button"
@@ -1924,15 +1932,14 @@ export default function Dashboard() {
                       BhuNaksha (
                       {matchedBhulekh.state !== 'All India'
                         ? matchedBhulekh.state
-                        : 'India - NIC'}
+                        : farmerMapUi.bhuNakshaIndiaLabel}
                       )
                     </span>
                   </button>
                 </div>
 
                 <p className="text-[10px] leading-snug text-[#64748B] dark:text-[#94A3B8]">
-                  External govt portal — slow load hone par kuch der baad retry karein.{' '}
-                  {t('khasraDisclaimer')}
+                  {farmerMapUi.externalPortalNote} {farmerMapUi.khasraDisclaimer}
                 </p>
 
                 {savedKhasraPlots.length > 0 && (
@@ -1972,7 +1979,7 @@ export default function Dashboard() {
                             className="flex min-w-0 flex-1 items-center justify-between gap-2 text-left"
                           >
                             <span className="truncate font-bold text-[#0F172A] dark:text-[#F1F5F9]">
-                              {plot.name} • {plot.khasra_number || 'Plot'}
+                              {plot.name} • {plot.khasra_number || farmerMapUi.plotLabel}
                             </span>
                             {plot.area_acres != null && (
                               <span className="shrink-0 font-semibold text-[#15803D] dark:text-[#22C55E]">
@@ -2001,14 +2008,19 @@ export default function Dashboard() {
             <div className="rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-5 shadow-sm dark:border-[#1E293B] dark:bg-[#111827]">
               <h2 className="flex items-center gap-2 text-sm font-extrabold text-[#15803D] dark:text-[#22C55E]">
                 <Sprout className="h-5 w-5" />
-                {t('cropTipTitle')} — {seasonInfo.season}
+                {t('cropTipTitle')} —{' '}
+                {seasonInfo.season === 'Kharif'
+                  ? farmerMapUi.seasonKharif
+                  : seasonInfo.season === 'Rabi'
+                    ? farmerMapUi.seasonRabi
+                    : farmerMapUi.seasonZaid}
               </h2>
               <p className="mt-2 text-sm font-medium leading-relaxed text-[#0F172A] dark:text-[#F1F5F9]">
-                {language === 'hi'
-                  ? seasonInfo.tipHi
-                  : language === 'hinglish'
-                    ? seasonInfo.tipHinglish
-                    : seasonInfo.tipEn}
+                {seasonInfo.season === 'Kharif'
+                  ? farmerMapUi.tipKharif
+                  : seasonInfo.season === 'Rabi'
+                    ? farmerMapUi.tipRabi
+                    : farmerMapUi.tipZaid}
               </p>
               {language === 'bi' && (
                 <p className="mt-2 border-t border-[#E2E8F0] pt-2 text-xs leading-relaxed text-[#475569] dark:border-[#1E293B] dark:text-[#94A3B8]">
@@ -2020,28 +2032,45 @@ export default function Dashboard() {
             {/* MP Pilot Plot Shortcuts */}
             <div className="rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-4 shadow-sm dark:border-[#1E293B] dark:bg-[#111827]">
               <p className="mb-2.5 text-xs font-extrabold text-[#0F2A4A] dark:text-[#38BDF8]">
-                {t('samplePlotsTitle')}
+                {farmerMapUi.samplePlotsTitle}
               </p>
               <div className="grid grid-cols-2 gap-2">
-                {PILOT_FIELDS.map((field) => (
-                  <button
-                    key={field.id}
-                    type="button"
-                    onClick={() => handleSelectField(field)}
-                    className={`rounded-xl border p-2.5 text-left transition ${
-                      selectedField?.id === field.id
-                        ? 'border-[#15803D] bg-[#F0FDF4] dark:border-[#22C55E] dark:bg-[#052E16]/50'
-                        : 'border-[#E2E8F0] bg-[#F8FAFC] hover:border-[#15803D]/40 dark:border-[#1E293B] dark:bg-[#0B1120]'
-                    }`}
-                  >
-                    <p className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9]">
-                      {field.crop}
-                    </p>
-                    <p className="truncate text-[10px] text-[#475569] dark:text-[#94A3B8]">
-                      {field.district}
-                    </p>
-                  </button>
-                ))}
+                {PILOT_FIELDS.map((field) => {
+                  const cropLabel =
+                    field.crop === 'Wheat'
+                      ? farmerMapUi.cropWheat
+                      : field.crop === 'Soybean'
+                        ? farmerMapUi.cropSoybean
+                        : field.crop === 'Paddy'
+                          ? farmerMapUi.cropPaddy
+                          : farmerMapUi.cropGram;
+                  const distLabel = field.id === 'MP-TAWA-01'
+                    ? farmerMapUi.distNarmadapuram
+                    : field.id === 'MP-SEHORE-02'
+                      ? farmerMapUi.distSehore
+                      : field.id === 'MP-PATAN-03'
+                        ? farmerMapUi.distJabalpur
+                        : farmerMapUi.distBudhni;
+                  return (
+                    <button
+                      key={field.id}
+                      type="button"
+                      onClick={() => handleSelectField(field)}
+                      className={`rounded-xl border p-2.5 text-left transition ${
+                        selectedField?.id === field.id
+                          ? 'border-[#15803D] bg-[#F0FDF4] dark:border-[#22C55E] dark:bg-[#052E16]/50'
+                          : 'border-[#E2E8F0] bg-[#F8FAFC] hover:border-[#15803D]/40 dark:border-[#1E293B] dark:bg-[#0B1120]'
+                      }`}
+                    >
+                      <p className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+                        {cropLabel}
+                      </p>
+                      <p className="truncate text-[10px] text-[#475569] dark:text-[#94A3B8]">
+                        {distLabel}
+                      </p>
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
@@ -2050,7 +2079,7 @@ export default function Dashboard() {
               onClick={() => setMode('scientist')}
               className="w-full rounded-xl border border-[#0F2A4A]/20 bg-[#FFFFFF] py-2.5 text-xs font-bold text-[#0F2A4A] transition hover:bg-[#0F2A4A] hover:text-white dark:border-[#38BDF8]/30 dark:bg-[#111827] dark:text-[#38BDF8] dark:hover:bg-[#38BDF8] dark:hover:text-[#0B1120]"
             >
-              {t('switchToScientist')}
+              {farmerMapUi.switchToScientist}
             </button>
           </div>
         </div>
