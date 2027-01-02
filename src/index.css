@@ -128,7 +128,19 @@
   overflow-y: hidden;
   padding: 0.25rem 0;
 }
+/* Fix Dark Mode inputs/textareas turning white-on-white on focus */
+html.dark {
+  color-scheme: dark;
+}
 
+.dark input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]):focus,
+.dark textarea:focus,
+.dark select:focus,
+.dark [class*="focus-within:bg-white"]:focus-within {
+  background-color: #0f172a !important;
+  color: #f8fafc !important;
+  caret-color: #38bdf8;
+}
 @media print {
   header,
   footer,
