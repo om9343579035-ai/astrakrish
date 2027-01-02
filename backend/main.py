@@ -384,7 +384,40 @@ STRICT RULES:
 6. Never invent fake satellite readings or unsafe pesticide instructions. Recommend consulting a local Krishi Vigyan Kendra (KVK) for severe outbreaks.
 {data_attribution_rule}"""
 
+_GEMINI_CLIENT: Optional[genai.Client] = None
+_GEMINI_CLIENT_LOCK = threading.Lock()
+_AI_SEMAPHORE: Optional[asyncio.Semaphore] = None
+_TTS_SEMAPHORE: Optional[asyncio.Semaphore] = None
 
+
+def _get_gemini_client() -> genai.Client:
+    global _GEMINI_CLIENT
+    if _GEMINI_CLIENT is None:
+        with _GEMINI_CLIENT_LOCK:
+            if _GEMINI_CLIENT is None:
+                _GEMINI_CLIENT = genai.Client(api_key=GEMINI_API_KEY)
+    return _GEMINI_CLIENT
+
+
+async def _limit_ai_concurrency():
+    global _AI_SEMAPHORE
+    if _AI_SEMAPHORE is None:
+        _AI_SEMAPHORE = asyncio.Semaphore(4)
+    async with _AI_SEMAPHORE:
+        yield
+
+
+async def _limit_tts_concurrency():
+    global _TTS_SEMAPHORE
+    if _TTS_SEMAPHORE is None:
+        _TTS_SEMAPHORE = asyncio.Semaphore(6)
+    async with _TTS_SEMAPHORE:
+        yield
+
+
+@app.head("/api/health")
+async def health_check_head() -> Response:
+    return Response(status_code=200)
 @app.get("/api/health")
 async def health_check() -> dict[str, Any]:
     """Check FastAPI server health and whether GEMINI_API_KEY is configured."""
@@ -491,7 +524,7 @@ def _parse_history(raw_history: Any) -> List[dict[str, str]]:
     return clean_turns[-10:]
 
 
-@app.post("/api/crop-doctor", response_model=CropDoctorResponse)
+@app.post("/api/crop-doctor", response_model=CropDoctorResponse, dependencies=[Depends(_limit_ai_concurrency)])
 async def crop_doctor(request: Request) -> CropDoctorResponse:
     """
     Multimodal Gemini Crop Doctor endpoint.
@@ -638,7 +671,7 @@ async def crop_doctor(request: Request) -> CropDoctorResponse:
     saw_unavailable = False
 
     try:
-        client = genai.Client(api_key=GEMINI_API_KEY)
+        client = _get_gemini_client()
     except Exception as exc:
         print(f"[CropDoctor] Failed to initialize Gemini Client: {exc}", flush=True)
         traceback.print_exc()
@@ -894,7 +927,7 @@ class TTSRequest(BaseModel):
     language: str = Field("English", description="One of the 10 supported language modes")
 
 
-@app.post("/api/tts")
+@app.post("/api/tts", dependencies=[Depends(_limit_tts_concurrency)])
 async def text_to_speech(payload: TTSRequest) -> Response:
     """
     Generate natural Indian-language MP3 speech using verified native edge-tts Neural voices
@@ -1425,11 +1458,40 @@ async def delete_user_chat(
 
 # ==================== 3-Tier All-India Geocoding Proxy ====================
 
+_GEOCODE_CACHE: Dict[str, tuple[float, Any]] = {}
+_GEOCODE_CACHE_TTL = 1800.0  # 30 minutes
+_GEOCODE_CACHE_MAX = 256
+
+
+def _geocode_cache_get(key: str) -> Optional[Any]:
+    entry = _GEOCODE_CACHE.get(key)
+    if not entry:
+        return None
+    expires_at, value = entry
+    if time.monotonic() > expires_at:
+        _GEOCODE_CACHE.pop(key, None)
+        return None
+    return value
+
+
+def _geocode_cache_set(key: str, value: Any) -> None:
+    if len(_GEOCODE_CACHE) >= _GEOCODE_CACHE_MAX:
+        _GEOCODE_CACHE.pop(next(iter(_GEOCODE_CACHE)), None)
+    _GEOCODE_CACHE[key] = (time.monotonic() + _GEOCODE_CACHE_TTL, value)
+
 
 @app.get("/api/geocode/search")
 async def geocode_search(q: str = Query(..., min_length=1, max_length=120)) -> Dict[str, Any]:
-    results = await search_india(q)
-    return {"query": q.strip(), "count": len(results), "results": results}
+    clean_q = q.strip()
+    cache_key = f"search:{clean_q.lower()}"
+    cached = _geocode_cache_get(cache_key)
+    if cached is not None:
+        return cached
+    results = await search_india(clean_q)
+    payload = {"query": clean_q, "count": len(results), "results": results}
+    if results:
+        _geocode_cache_set(cache_key, payload)
+    return payload
 
 
 @app.get("/api/geocode/reverse")
@@ -1437,5 +1499,11 @@ async def geocode_reverse(
     lat: float = Query(..., ge=-90, le=90),
     lng: float = Query(..., ge=-180, le=180),
 ) -> Dict[str, Any]:
+    cache_key = f"rev:{round(lat, 3)}:{round(lng, 3)}"
+    cached = _geocode_cache_get(cache_key)
+    if cached is not None:
+        return cached
     place = await reverse_geocode_india(lat, lng)
+    if place:
+        _geocode_cache_set(cache_key, place)
     return place
